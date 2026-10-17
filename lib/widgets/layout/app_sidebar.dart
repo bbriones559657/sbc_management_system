@@ -16,6 +16,7 @@ class AppSidebar extends StatelessWidget {
   final ValueChanged<int> onItemSelected;
   final Future<void> Function() onSignOut;
   final VoidCallback? onClose;
+  final VoidCallback? onExpand;
 
   const AppSidebar({
     super.key,
@@ -26,6 +27,7 @@ class AppSidebar extends StatelessWidget {
     required this.onItemSelected,
     required this.onSignOut,
     this.onClose,
+    this.onExpand,
   });
 
   @override
@@ -39,7 +41,11 @@ class AppSidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SidebarBrand(compact: compact, onClose: onClose),
+          _SidebarBrand(
+            compact: compact,
+            onClose: onClose,
+            onExpand: onExpand,
+          ),
           SizedBox(height: compact ? AppSpacing.lg : AppSpacing.md),
           Expanded(
             child: compact
@@ -108,8 +114,13 @@ class _SidebarBrand extends StatelessWidget {
 
   final bool compact;
   final VoidCallback? onClose;
+  final VoidCallback? onExpand;
 
-  const _SidebarBrand({required this.compact, this.onClose});
+  const _SidebarBrand({
+    required this.compact,
+    this.onClose,
+    this.onExpand,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -117,20 +128,28 @@ class _SidebarBrand extends StatelessWidget {
     final brandName = businessName.replaceFirst(' Café', '\nCafé');
 
     if (compact) {
-      return Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.lg),
-        child: Center(
-          child: Tooltip(
-            message: businessName,
-            child: Image.asset(
-              _logoAsset,
-              width: 48,
-              height: 48,
-              fit: BoxFit.contain,
-              semanticLabel: '$businessName logo',
+      return Column(
+        children: [
+          const SizedBox(height: AppSpacing.sm),
+          IconButton(
+            tooltip: 'Show navigation names',
+            onPressed: onExpand,
+            icon: const Icon(Icons.menu),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Tooltip(
+              message: businessName,
+              child: Image.asset(
+                _logoAsset,
+                width: 48,
+                height: 48,
+                fit: BoxFit.contain,
+                semanticLabel: '$businessName logo',
+              ),
             ),
           ),
-        ),
+        ],
       );
     }
 

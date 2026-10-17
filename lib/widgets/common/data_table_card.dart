@@ -3,14 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text_styles.dart';
 import 'section_card.dart';
 import '../../core/theme/app_spacing.dart';
 
-/// A table that is always fully on screen. When its columns fit it is a
-/// table; when they do not, each row becomes a block of labelled values.
-/// It never scrolls sideways, because that hides the status and action
-/// columns on tablets and phones.
+/// A responsive table. When its columns do not fit, each row becomes a block
+/// of labelled values. Long wide tables scroll their rows below a fixed
+/// heading; the card never scrolls sideways and hides actions offscreen.
 class DataTableCard extends StatelessWidget {
   final List<String> headers;
   final List<List<Widget>> rows;
@@ -176,7 +176,7 @@ class DataTableCard extends StatelessWidget {
             return _buildStacked(constraints.maxWidth);
           }
 
-          return Column(
+          final header = Column(
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -202,36 +202,71 @@ class DataTableCard extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1, color: AppColors.gray200),
-              for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) ...[
-                _row(
-                  rowIndex,
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.md,
-                    ),
-                    child: Row(
-                      children: [
-                        for (int i = 0; i < rows[rowIndex].length; i++)
-                          Expanded(
-                            flex: columnFlexes[i],
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                right: AppSpacing.sm,
-                              ),
-                              child: i == 0
-                                  ? _primaryCell(rowIndex)
-                                  : rows[rowIndex][i],
-                            ),
+            ],
+          );
+
+          Widget tableRow(int rowIndex) => Column(
+            children: [
+              _row(
+                rowIndex,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      for (int i = 0; i < rows[rowIndex].length; i++)
+                        Expanded(
+                          flex: columnFlexes[i],
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: AppSpacing.sm),
+                            child: i == 0
+                                ? _primaryCell(rowIndex)
+                                : rows[rowIndex][i],
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
-                if (rowIndex != rows.length - 1)
-                  const Divider(height: 1, color: AppColors.gray200),
-              ],
+              ),
+              if (rowIndex != rows.length - 1)
+                const Divider(height: 1, color: AppColors.gray200),
             ],
+          );
+
+          // Long tables own their row scrolling, so the headings stay visible
+          // while moving through a page of results. Short tables keep their
+          // natural height and don't add an unnecessary nested scroll area.
+          if (rows.length < 6) {
+            return Column(
+              children: [
+                header,
+                for (var i = 0; i < rows.length; i++) tableRow(i),
+              ],
+            );
+          }
+
+          final height = (MediaQuery.sizeOf(context).height * .55)
+              .clamp(180.0, 560.0)
+              .toDouble();
+          return ClipRRect(
+            borderRadius: AppRadius.all,
+            child: SizedBox(
+              height: height,
+              child: Column(
+                children: [
+                  header,
+                  Expanded(
+                    child: ListView.builder(
+                      primary: false,
+                      itemCount: rows.length,
+                      itemBuilder: (context, index) => tableRow(index),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

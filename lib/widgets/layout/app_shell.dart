@@ -50,6 +50,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   static const double _expandedSidebarBreakpoint = 1120;
 
   int _selectedIndex = 0;
+  bool _navigationOpen = false;
 
   @override
   void initState() {
@@ -122,23 +123,58 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
         return Scaffold(
           backgroundColor: AppColors.gray100,
-          body: Row(
+          body: Stack(
             children: [
-              AppSidebar(
-                profile: widget.profile,
-                groups: widget.groups,
-                selectedIndex: _selectedIndex,
-                compact: compactNavigation,
-                onItemSelected: _selectDestination,
-                onSignOut: widget.onSignOut,
+              Row(
+                children: [
+                  AppSidebar(
+                    profile: widget.profile,
+                    groups: widget.groups,
+                    selectedIndex: _selectedIndex,
+                    compact: compactNavigation,
+                    onExpand: compactNavigation
+                        ? () => setState(() => _navigationOpen = true)
+                        : null,
+                    onItemSelected: _selectDestination,
+                    onSignOut: widget.onSignOut,
+                  ),
+                  Expanded(
+                    child: AppHeaderScope(
+                      trailing: _headerActions(true),
+                      onRefresh: widget.onRefresh,
+                      child: _buildPages(),
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: AppHeaderScope(
-                  trailing: _headerActions(true),
-                  onRefresh: widget.onRefresh,
-                  child: _buildPages(),
+              if (compactNavigation && _navigationOpen) ...[
+                Positioned.fill(
+                  child: Semantics(
+                    button: true,
+                    label: 'Close navigation and return to current page',
+                    child: Material(
+                      color: Colors.black54,
+                      child: InkWell(
+                        onTap: () => setState(() => _navigationOpen = false),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SafeArea(
+                    right: false,
+                    child: AppSidebar(
+                      profile: widget.profile,
+                      groups: widget.groups,
+                      selectedIndex: _selectedIndex,
+                      onItemSelected: _selectDestination,
+                      onSignOut: widget.onSignOut,
+                      onClose: () => setState(() => _navigationOpen = false),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -317,9 +353,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _selectDestination(int index) {
-    if (index < 0 || index >= widget.pages.length || index == _selectedIndex) {
+    if (index < 0 || index >= widget.pages.length) {
       return;
     }
-    setState(() => _selectedIndex = index);
+    setState(() {
+      _selectedIndex = index;
+      _navigationOpen = false;
+    });
   }
 }
