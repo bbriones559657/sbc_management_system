@@ -15,18 +15,18 @@ class SupabaseExpenseRepository implements ExpenseRepository {
     final rows = <dynamic>[];
     for (var offset = 0; ; offset += batchSize) {
       final batch = await _client
-        .from('expenses')
-        .select(
-          'id, expense_number, expense_type, expense_date, description, '
-          'amount, status, '
-          'supplier_id, reference_number, notes, expense_categories(name), '
-          'suppliers(name)',
-        )
-        .neq('status', 'VOIDED')
-        .order('expense_date', ascending: false)
-        .order('created_at', ascending: false)
-        .order('id', ascending: false)
-        .range(offset, offset + batchSize - 1);
+          .from('expenses')
+          .select(
+            'id, expense_number, expense_type, expense_date, description, '
+            'amount, status, '
+            'supplier_id, reference_number, notes, expense_categories(name), '
+            'suppliers(name)',
+          )
+          .neq('status', 'VOIDED')
+          .order('expense_date', ascending: false)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(offset, offset + batchSize - 1);
       rows.addAll(batch);
       if (batch.length < batchSize) break;
     }

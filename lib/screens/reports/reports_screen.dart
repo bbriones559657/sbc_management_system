@@ -256,10 +256,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final selectedSection = rawSection == null
         ? null
         : _sortDatedSection(rawSection);
-    final hasDateColumn = rawSection?.columns.any(
-          (column) => column.kind == ReportValueKind.date ||
+    final hasDateColumn =
+        rawSection?.columns.any(
+          (column) =>
+              column.kind == ReportValueKind.date ||
               column.kind == ReportValueKind.dateTime,
-        ) ?? false;
+        ) ??
+        false;
 
     return SingleChildScrollView(
       child: Column(
@@ -418,15 +421,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   ReportSection _sortDatedSection(ReportSection section) {
     final dateColumn = section.columns
-        .where((column) => column.kind == ReportValueKind.date ||
-            column.kind == ReportValueKind.dateTime)
+        .where(
+          (column) =>
+              column.kind == ReportValueKind.date ||
+              column.kind == ReportValueKind.dateTime,
+        )
         .firstOrNull;
     if (dateColumn == null) return section;
 
     final indexed = section.rows.asMap().entries.toList();
     indexed.sort((a, b) {
-      final first = DateTime.tryParse(a.value[dateColumn.key]?.toString() ?? '');
-      final second = DateTime.tryParse(b.value[dateColumn.key]?.toString() ?? '');
+      final first = DateTime.tryParse(
+        a.value[dateColumn.key]?.toString() ?? '',
+      );
+      final second = DateTime.tryParse(
+        b.value[dateColumn.key]?.toString() ?? '',
+      );
       final result = first == null || second == null
           ? 0
           : first.compareTo(second);

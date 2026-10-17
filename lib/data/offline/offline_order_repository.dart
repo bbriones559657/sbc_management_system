@@ -252,10 +252,7 @@ class OfflineOrderRepository extends ChangeNotifier
   }
 
   /// Runs a server call, noting whether the server could be reached.
-  Future<T> _online<T>(
-    Future<T> Function() call, {
-    Duration? timeout,
-  }) async {
+  Future<T> _online<T>(Future<T> Function() call, {Duration? timeout}) async {
     try {
       final result = await call().timeout(timeout ?? requestTimeout);
       final wasOffline = _offline;
@@ -402,7 +399,9 @@ class OfflineOrderRepository extends ChangeNotifier
     return _loadUncachedModifiers(menuItemId);
   }
 
-  Future<List<PosModifierGroup>> _loadUncachedModifiers(String menuItemId) async {
+  Future<List<PosModifierGroup>> _loadUncachedModifiers(
+    String menuItemId,
+  ) async {
     try {
       // A missing option list cannot be treated as empty: it might contain
       // required or priced selections. Fail promptly instead of guessing.
@@ -425,9 +424,7 @@ class OfflineOrderRepository extends ChangeNotifier
 
   Future<void> _refreshModifiers(String menuItemId) async {
     try {
-      final groups = await _online(
-        () => _remote.getModifierGroups(menuItemId),
-      );
+      final groups = await _online(() => _remote.getModifierGroups(menuItemId));
       await _rememberModifiers(menuItemId, groups);
     } catch (_) {
       // Keep the last saved options until the connection is restored.

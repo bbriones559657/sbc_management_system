@@ -96,7 +96,11 @@ class SupabasePurchasingRepository implements PurchasingRepository {
         .order('id', ascending: !newestFirst)
         .range(offset, offset + pageSize);
     final records = (rows as List)
-        .map((raw) => PurchaseOrderSummary.fromMap(Map<String, dynamic>.from(raw as Map)))
+        .map(
+          (raw) => PurchaseOrderSummary.fromMap(
+            Map<String, dynamic>.from(raw as Map),
+          ),
+        )
         .toList();
     return PagedResult(
       items: records.take(pageSize).toList(),
@@ -164,7 +168,11 @@ class SupabasePurchasingRepository implements PurchasingRepository {
         .order('id', ascending: !newestFirst)
         .range(offset, offset + pageSize);
     final records = (rows as List)
-        .map((raw) => GoodsReceiptSummary.fromMap(Map<String, dynamic>.from(raw as Map)))
+        .map(
+          (raw) => GoodsReceiptSummary.fromMap(
+            Map<String, dynamic>.from(raw as Map),
+          ),
+        )
         .toList();
     return PagedResult(
       items: records.take(pageSize).toList(),

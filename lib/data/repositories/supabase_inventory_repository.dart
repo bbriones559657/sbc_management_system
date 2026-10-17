@@ -137,9 +137,13 @@ class SupabaseInventoryRepository implements InventoryRepository {
           .order('created_at', ascending: false)
           .order('id', ascending: false)
           .range(offset, offset + batchSize - 1);
-      movements.addAll((rows as List).map(
-        (row) => InventoryMovementRecord.fromMap(Map<String, dynamic>.from(row as Map)),
-      ));
+      movements.addAll(
+        (rows as List).map(
+          (row) => InventoryMovementRecord.fromMap(
+            Map<String, dynamic>.from(row as Map),
+          ),
+        ),
+      );
       if (rows.length < batchSize) return movements;
     }
   }

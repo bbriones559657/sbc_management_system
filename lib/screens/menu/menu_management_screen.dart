@@ -207,14 +207,22 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
                                     ],
                                   ),
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(variant.variantName, style: AppTextStyles.body),
-                                      Text(_money(variant.price), style: AppTextStyles.bodyMedium),
+                                      Text(
+                                        variant.variantName,
+                                        style: AppTextStyles.body,
+                                      ),
+                                      Text(
+                                        _money(variant.price),
+                                        style: AppTextStyles.bodyMedium,
+                                      ),
                                     ],
                                   ),
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       StatusBadge(
                                         !variant.isActive
@@ -223,7 +231,10 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
                                             ? 'Active'
                                             : 'Unavailable',
                                       ),
-                                      Text(_inventorySummary(variant), style: AppTextStyles.caption),
+                                      Text(
+                                        _inventorySummary(variant),
+                                        style: AppTextStyles.caption,
+                                      ),
                                     ],
                                   ),
                                   Align(
@@ -322,7 +333,13 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
           Text('Price: ${_money(variant.price)}'),
           Text('SKU: ${variant.sku.isEmpty ? '—' : variant.sku}'),
           Text('Inventory: ${_inventorySummary(variant)}'),
-          Text('Status: ${!variant.isActive ? 'Inactive' : variant.isAvailable ? 'Active' : 'Unavailable'}'),
+          Text(
+            'Status: ${!variant.isActive
+                ? 'Inactive'
+                : variant.isAvailable
+                ? 'Active'
+                : 'Unavailable'}',
+          ),
           if (variant.availabilityReason.isNotEmpty)
             Text('Reason: ${variant.availabilityReason}'),
         ],

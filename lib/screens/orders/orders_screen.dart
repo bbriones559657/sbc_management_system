@@ -99,12 +99,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
         onPressed: () async {
           final changed = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
-              builder: (_) =>
-                  NewOrderScreen(
-                    orderRepository: widget.orderRepository,
-                    onRefreshAll: widget.onDataChanged,
-                    refreshListenable: widget.refreshListenable,
-                  ),
+              builder: (_) => NewOrderScreen(
+                orderRepository: widget.orderRepository,
+                onRefreshAll: widget.onDataChanged,
+                refreshListenable: widget.refreshListenable,
+              ),
             ),
           );
           if (changed == true) _notifyDataChanged();
@@ -154,62 +153,67 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     .take(_pageSize)
                     .toList();
 
-                return Column(children: [
-                Expanded(child: SingleChildScrollView(
-                  child: DataTableCard(
-                    headers: const [
-                      'Order',
-                      'Customer / Table',
-                      'Date & Time',
-                      'Amount',
-                      'Status',
-                    ],
-                    flexes: const [2, 3, 3, 2, 2],
-                    onRowTap: [
-                      for (final order in visible)
-                        () => _showOrderDetails(context, order),
-                    ],
-                    rowTapLabels: [
-                      for (final order in visible) 'View order ${order.id}',
-                    ],
-                    rows: visible
-                        .map(
-                          (order) => [
-                            Text(
-                              order.id,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            Text(
-                              _orderReference(order),
-                              style: AppTextStyles.body,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              _formatOrderDateTime(order.createdAt),
-                              style: AppTextStyles.body,
-                            ),
-                            Text(
-                              _moneyDouble(order.amount),
-                              style: AppTextStyles.body,
-                            ),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: StatusBadge(order.status),
-                            ),
+                return Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: DataTableCard(
+                          headers: const [
+                            'Order',
+                            'Customer / Table',
+                            'Date & Time',
+                            'Amount',
+                            'Status',
                           ],
-                        )
-                        .toList(),
-                  ))),
-                  TablePageControls(
-                    page: page,
-                    hasMore: page + 1 < pageCount,
-                    onPrevious: () => setState(() => _page = page - 1),
-                    onNext: () => setState(() => _page = page + 1),
-                  ),
-                ],
+                          flexes: const [2, 3, 3, 2, 2],
+                          onRowTap: [
+                            for (final order in visible)
+                              () => _showOrderDetails(context, order),
+                          ],
+                          rowTapLabels: [
+                            for (final order in visible)
+                              'View order ${order.id}',
+                          ],
+                          rows: visible
+                              .map(
+                                (order) => [
+                                  Text(
+                                    order.id,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  Text(
+                                    _orderReference(order),
+                                    style: AppTextStyles.body,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    _formatOrderDateTime(order.createdAt),
+                                    style: AppTextStyles.body,
+                                  ),
+                                  Text(
+                                    _moneyDouble(order.amount),
+                                    style: AppTextStyles.body,
+                                  ),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: StatusBadge(order.status),
+                                  ),
+                                ],
+                              )
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                    TablePageControls(
+                      page: page,
+                      hasMore: page + 1 < pageCount,
+                      onPrevious: () => setState(() => _page = page - 1),
+                      onNext: () => setState(() => _page = page + 1),
+                    ),
+                  ],
                 );
               },
             ),

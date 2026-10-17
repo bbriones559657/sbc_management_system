@@ -77,44 +77,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('detail rows respond across the row while actions stay separate', (
-    tester,
-  ) async {
-    for (final width in [768.0, 1200.0]) {
-      _setViewport(tester, Size(width, 800));
-      var details = 0;
-      var actions = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DataTableCard(
-              headers: const ['Order', 'Amount', 'Action'],
-              onRowTap: [() => details++],
-              rowTapLabels: const ['View order 1'],
-              rows: [
-                [
-                  const Text('Order 1'),
-                  const Text('₱120.00'),
-                  TextButton(
-                    onPressed: () => actions++,
-                    child: const Text('Edit'),
-                  ),
+  testWidgets(
+    'detail rows respond across the row while actions stay separate',
+    (tester) async {
+      for (final width in [768.0, 1200.0]) {
+        _setViewport(tester, Size(width, 800));
+        var details = 0;
+        var actions = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DataTableCard(
+                headers: const ['Order', 'Amount', 'Action'],
+                onRowTap: [() => details++],
+                rowTapLabels: const ['View order 1'],
+                rows: [
+                  [
+                    const Text('Order 1'),
+                    const Text('₱120.00'),
+                    TextButton(
+                      onPressed: () => actions++,
+                      child: const Text('Edit'),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('₱120.00'));
-      expect(details, 1);
-      await tester.tap(find.text('Edit'));
-      expect(actions, 1);
-      expect(details, 1);
-      expect(tester.takeException(), isNull);
-    }
-  });
+        );
+        await tester.tap(find.text('₱120.00'));
+        expect(details, 1);
+        await tester.tap(find.text('Edit'));
+        expect(actions, 1);
+        expect(details, 1);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 
-  testWidgets('search keeps filters in one scrollable row on a phone', (tester) async {
+  testWidgets('search keeps filters in one scrollable row on a phone', (
+    tester,
+  ) async {
     _setViewport(tester, const Size(360, 700));
     await tester.pumpWidget(
       const MaterialApp(
@@ -147,7 +150,10 @@ void main() {
       greaterThan(360),
     );
 
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(-100, 0));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(-100, 0),
+    );
     await tester.pump();
     expect(
       tester.getRect(find.byKey(const Key('filter-two'))).right,

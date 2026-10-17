@@ -184,76 +184,84 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
 
         return Column(
           children: [
-          Expanded(child: SingleChildScrollView(
-          child: DataTableCard(
-            headers: const [
-              'PO',
-              'Supplier',
-              'Expected',
-              'Total',
-              'Status',
-              'Actions',
-            ],
-            flexes: const [2, 3, 2, 2, 2, 3],
-            onRowTap: [
-              for (final order in orders) () => _showPurchaseOrderDetails(order),
-            ],
-            rowTapLabels: [
-              for (final order in orders)
-                'View purchase order PO-${order.number}',
-            ],
-            rows: orders
-                .map(
-                  (order) => [
-                    Text('PO-${order.number}', style: AppTextStyles.bodyMedium),
-                    Text(order.supplierName, style: AppTextStyles.body),
-                    Text(
-                      order.expectedDate == null
-                          ? '—'
-                          : _formatDate(order.expectedDate!),
-                      style: AppTextStyles.body,
-                    ),
-                    Text(
-                      _money(order.totalAmount),
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusBadge(_statusLabel(order.status)),
-                    ),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      children: [
-                        if (order.status == 'DRAFT')
-                          TextButton(
-                            onPressed: () => _approvePurchaseOrder(order),
-                            child: const Text('Approve'),
-                          ),
-                        if (order.status == 'APPROVED' ||
-                            order.status == 'SENT' ||
-                            order.status == 'PARTIALLY_RECEIVED')
-                          TextButton(
-                            onPressed: () => _showReceiveStock(order: order),
-                            child: const Text('Receive delivery'),
-                          ),
-                      ],
-                    ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: DataTableCard(
+                  headers: const [
+                    'PO',
+                    'Supplier',
+                    'Expected',
+                    'Total',
+                    'Status',
+                    'Actions',
                   ],
-                )
-                .toList(),
-          ))),
-          TablePageControls(
-            page: _purchaseOrderPage,
-            hasMore: snapshot.data?.hasMore ?? false,
-            onPrevious: () => setState(() {
-              _purchaseOrderPage--;
-              _reload();
-            }),
-            onNext: () => setState(() {
-              _purchaseOrderPage++;
-              _reload();
-            }),
-          ),
+                  flexes: const [2, 3, 2, 2, 2, 3],
+                  onRowTap: [
+                    for (final order in orders)
+                      () => _showPurchaseOrderDetails(order),
+                  ],
+                  rowTapLabels: [
+                    for (final order in orders)
+                      'View purchase order PO-${order.number}',
+                  ],
+                  rows: orders
+                      .map(
+                        (order) => [
+                          Text(
+                            'PO-${order.number}',
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                          Text(order.supplierName, style: AppTextStyles.body),
+                          Text(
+                            order.expectedDate == null
+                                ? '—'
+                                : _formatDate(order.expectedDate!),
+                            style: AppTextStyles.body,
+                          ),
+                          Text(
+                            _money(order.totalAmount),
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: StatusBadge(_statusLabel(order.status)),
+                          ),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            children: [
+                              if (order.status == 'DRAFT')
+                                TextButton(
+                                  onPressed: () => _approvePurchaseOrder(order),
+                                  child: const Text('Approve'),
+                                ),
+                              if (order.status == 'APPROVED' ||
+                                  order.status == 'SENT' ||
+                                  order.status == 'PARTIALLY_RECEIVED')
+                                TextButton(
+                                  onPressed: () =>
+                                      _showReceiveStock(order: order),
+                                  child: const Text('Receive delivery'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      )
+                      .toList(),
+                ),
+              ),
+            ),
+            TablePageControls(
+              page: _purchaseOrderPage,
+              hasMore: snapshot.data?.hasMore ?? false,
+              onPrevious: () => setState(() {
+                _purchaseOrderPage--;
+                _reload();
+              }),
+              onNext: () => setState(() {
+                _purchaseOrderPage++;
+                _reload();
+              }),
+            ),
           ],
         );
       },
@@ -291,60 +299,63 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
 
         return Column(
           children: [
-          Expanded(child: SingleChildScrollView(
-          child: DataTableCard(
-            headers: const [
-              'Receipt',
-              'Supplier',
-              'Received',
-              'Total',
-              'Status',
-            ],
-            flexes: const [2, 3, 2, 2, 2],
-            onRowTap: [
-              for (final receipt in receipts)
-                () => _showReceiptDetails(receipt),
-            ],
-            rowTapLabels: [
-              for (final receipt in receipts)
-                'View delivery GR-${receipt.number}',
-            ],
-            rows: receipts
-                .map(
-                  (receipt) => [
-                    Text(
-                      'GR-${receipt.number}',
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                    Text(receipt.supplierName, style: AppTextStyles.body),
-                    Text(
-                      _formatDate(receipt.receivedAt),
-                      style: AppTextStyles.body,
-                    ),
-                    Text(
-                      _money(receipt.total),
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusBadge(_statusLabel(receipt.status)),
-                    ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: DataTableCard(
+                  headers: const [
+                    'Receipt',
+                    'Supplier',
+                    'Received',
+                    'Total',
+                    'Status',
                   ],
-                )
-                .toList(),
-          ))),
-          TablePageControls(
-            page: _receiptPage,
-            hasMore: snapshot.data?.hasMore ?? false,
-            onPrevious: () => setState(() {
-              _receiptPage--;
-              _reload();
-            }),
-            onNext: () => setState(() {
-              _receiptPage++;
-              _reload();
-            }),
-          ),
+                  flexes: const [2, 3, 2, 2, 2],
+                  onRowTap: [
+                    for (final receipt in receipts)
+                      () => _showReceiptDetails(receipt),
+                  ],
+                  rowTapLabels: [
+                    for (final receipt in receipts)
+                      'View delivery GR-${receipt.number}',
+                  ],
+                  rows: receipts
+                      .map(
+                        (receipt) => [
+                          Text(
+                            'GR-${receipt.number}',
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                          Text(receipt.supplierName, style: AppTextStyles.body),
+                          Text(
+                            _formatDate(receipt.receivedAt),
+                            style: AppTextStyles.body,
+                          ),
+                          Text(
+                            _money(receipt.total),
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: StatusBadge(_statusLabel(receipt.status)),
+                          ),
+                        ],
+                      )
+                      .toList(),
+                ),
+              ),
+            ),
+            TablePageControls(
+              page: _receiptPage,
+              hasMore: snapshot.data?.hasMore ?? false,
+              onPrevious: () => setState(() {
+                _receiptPage--;
+                _reload();
+              }),
+              onNext: () => setState(() {
+                _receiptPage++;
+                _reload();
+              }),
+            ),
           ],
         );
       },
@@ -410,7 +421,10 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(line.inventoryItemName, style: AppTextStyles.bodyMedium),
+                    Text(
+                      line.inventoryItemName,
+                      style: AppTextStyles.bodyMedium,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Ordered: ${_qty(line.orderedQuantity)} '

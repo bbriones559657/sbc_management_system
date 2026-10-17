@@ -160,7 +160,8 @@ class _TransactionTraceabilityScreenState
   Widget build(BuildContext context) {
     return AppPage(
       title: 'Find a transaction',
-      subtitle: 'Follow each document back to its receipt/reference and employee.',
+      subtitle:
+          'Follow each document back to its receipt/reference and employee.',
       action: Wrap(
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
@@ -208,7 +209,10 @@ class _TransactionTraceabilityScreenState
           final page = pageCount == 0
               ? 0
               : (_page < pageCount ? _page : pageCount - 1);
-          final visible = records.skip(page * _pageSize).take(_pageSize).toList();
+          final visible = records
+              .skip(page * _pageSize)
+              .take(_pageSize)
+              .toList();
 
           return Column(
             children: [
@@ -223,121 +227,133 @@ class _TransactionTraceabilityScreenState
                           ),
                         ),
                       )
-                    : Column(children: [
-                      Expanded(child: SingleChildScrollView(
-                        child: DataTableCard(
-                          headers: const [
-                            'Date & Time',
-                            'Type',
-                            'Document / Reference',
-                            'Details',
-                            'Supplier / Customer',
-                            'Amount',
-                            'Recorded By',
-                          ],
-                          flexes: const [2, 2, 3, 4, 3, 2, 3],
-                          rows: visible
-                              .map(
-                                (record) => [
-                                  Text(
-                                    _dateTime(record.occurredAt),
-                                    style: AppTextStyles.body,
-                                  ),
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: _EventTypeBadge(
-                                      label: _eventLabel(record.eventType),
-                                      color: _eventColor(record.eventType),
-                                    ),
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        record.documentNumber,
-                                        style: AppTextStyles.bodyMedium,
-                                      ),
-                                      Text(
-                                        record.externalReference.isEmpty
-                                            ? 'No external reference'
-                                            : record.externalReference,
-                                        style: AppTextStyles.caption.copyWith(
-                                          color: AppColors.gray500,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        record.description,
-                                        style: AppTextStyles.body,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      if (record.isVoided ||
-                                          record.status == 'REVERSAL')
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: AppSpacing.xs,
-                                          ),
-                                          child: StatusBadge(
-                                            record.status == 'REVERSAL'
-                                                ? 'Reversal'
-                                                : record.status == 'REVERSED'
-                                                ? 'Reversed'
-                                                : 'Voided',
-                                          ),
-                                        ),
-                                      if (record.voidReason.isNotEmpty)
-                                        Text(
-                                          'Reason: ${record.voidReason}',
-                                          style: AppTextStyles.caption.copyWith(
-                                            color: AppColors.gray700,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  Text(
-                                    record.partyName.isEmpty
-                                        ? '—'
-                                        : record.partyName,
-                                    style: AppTextStyles.body,
-                                  ),
-                                  Text(
-                                    record.amount == null
-                                        ? '—'
-                                        : _money(record.amount!),
-                                    style: AppTextStyles.bodyMedium.copyWith(
-                                      color: record.isVoided
-                                          ? AppColors.gray500
-                                          : (record.amount ?? 0) < 0
-                                          ? AppColors.error
-                                          : AppColors.black,
-                                      decoration: record.isVoided
-                                          ? TextDecoration.lineThrough
-                                          : null,
-                                    ),
-                                  ),
-                                  Text(
-                                    record.actorName,
-                                    style: AppTextStyles.body,
-                                  ),
+                    : Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: DataTableCard(
+                                headers: const [
+                                  'Date & Time',
+                                  'Type',
+                                  'Document / Reference',
+                                  'Details',
+                                  'Supplier / Customer',
+                                  'Amount',
+                                  'Recorded By',
                                 ],
-                              )
-                              .toList(),
-                        ),
-                      )),
-                      TablePageControls(
-                        page: page,
-                        hasMore: page + 1 < pageCount,
-                        onPrevious: () => setState(() => _page = page - 1),
-                        onNext: () => setState(() => _page = page + 1),
+                                flexes: const [2, 2, 3, 4, 3, 2, 3],
+                                rows: visible
+                                    .map(
+                                      (record) => [
+                                        Text(
+                                          _dateTime(record.occurredAt),
+                                          style: AppTextStyles.body,
+                                        ),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: _EventTypeBadge(
+                                            label: _eventLabel(
+                                              record.eventType,
+                                            ),
+                                            color: _eventColor(
+                                              record.eventType,
+                                            ),
+                                          ),
+                                        ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              record.documentNumber,
+                                              style: AppTextStyles.bodyMedium,
+                                            ),
+                                            Text(
+                                              record.externalReference.isEmpty
+                                                  ? 'No external reference'
+                                                  : record.externalReference,
+                                              style: AppTextStyles.caption
+                                                  .copyWith(
+                                                    color: AppColors.gray500,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              record.description,
+                                              style: AppTextStyles.body,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            if (record.isVoided ||
+                                                record.status == 'REVERSAL')
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: AppSpacing.xs,
+                                                ),
+                                                child: StatusBadge(
+                                                  record.status == 'REVERSAL'
+                                                      ? 'Reversal'
+                                                      : record.status ==
+                                                            'REVERSED'
+                                                      ? 'Reversed'
+                                                      : 'Voided',
+                                                ),
+                                              ),
+                                            if (record.voidReason.isNotEmpty)
+                                              Text(
+                                                'Reason: ${record.voidReason}',
+                                                style: AppTextStyles.caption
+                                                    .copyWith(
+                                                      color: AppColors.gray700,
+                                                    ),
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          record.partyName.isEmpty
+                                              ? '—'
+                                              : record.partyName,
+                                          style: AppTextStyles.body,
+                                        ),
+                                        Text(
+                                          record.amount == null
+                                              ? '—'
+                                              : _money(record.amount!),
+                                          style: AppTextStyles.bodyMedium
+                                              .copyWith(
+                                                color: record.isVoided
+                                                    ? AppColors.gray500
+                                                    : (record.amount ?? 0) < 0
+                                                    ? AppColors.error
+                                                    : AppColors.black,
+                                                decoration: record.isVoided
+                                                    ? TextDecoration.lineThrough
+                                                    : null,
+                                              ),
+                                        ),
+                                        Text(
+                                          record.actorName,
+                                          style: AppTextStyles.body,
+                                        ),
+                                      ],
+                                    )
+                                    .toList(),
+                              ),
+                            ),
+                          ),
+                          TablePageControls(
+                            page: page,
+                            hasMore: page + 1 < pageCount,
+                            onPrevious: () => setState(() => _page = page - 1),
+                            onNext: () => setState(() => _page = page + 1),
+                          ),
+                        ],
                       ),
-                    ]),
               ),
             ],
           );

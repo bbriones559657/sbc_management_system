@@ -120,7 +120,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Items Sold').last);
     await tester.pumpAndSettle();
-    expect(find.text('Hot Coffee with a Very Long Descriptive Name'), findsOneWidget);
+    expect(
+      find.text('Hot Coffee with a Very Long Descriptive Name'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Copy for Sheets'));
     await tester.pump();

@@ -55,9 +55,11 @@ class SupabaseOrderRepository implements OrderRepository, OfflineSaleUploader {
           .order('created_at', ascending: false)
           .order('id', ascending: false)
           .range(offset, offset + batchSize - 1);
-      history.addAll((rows as List).map(
-        (row) => _orderFromMap(Map<String, dynamic>.from(row as Map)),
-      ));
+      history.addAll(
+        (rows as List).map(
+          (row) => _orderFromMap(Map<String, dynamic>.from(row as Map)),
+        ),
+      );
       if (rows.length < batchSize) return history;
     }
   }

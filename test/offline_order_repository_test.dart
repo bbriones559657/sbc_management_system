@@ -257,22 +257,25 @@ void main() {
     expect(till.isOffline, isFalse);
   });
 
-  test('a late checkout answer queues once and replays the same request ID', () async {
-    final till = openTill(checkoutTimeout: const Duration(milliseconds: 20));
-    await warmUp(till);
-    server.pendingCheckout = Completer<OrderRecord>();
+  test(
+    'a late checkout answer queues once and replays the same request ID',
+    () async {
+      final till = openTill(checkoutTimeout: const Duration(milliseconds: 20));
+      await warmUp(till);
+      server.pendingCheckout = Completer<OrderRecord>();
 
-    final waiting = await _sell(till, 'request-1');
-    expect(waiting.status, OfflineSale.waitingStatus);
-    expect(till.waitingSales, hasLength(1));
-    expect(server.ordersByRequestId, hasLength(1));
+      final waiting = await _sell(till, 'request-1');
+      expect(waiting.status, OfflineSale.waitingStatus);
+      expect(till.waitingSales, hasLength(1));
+      expect(server.ordersByRequestId, hasLength(1));
 
-    server.pendingCheckout!.complete(server.ordersByRequestId['request-1']!);
-    await till.syncPending();
-    expect(server.ordersByRequestId, hasLength(1));
-    expect(server.uploads.single.requestId, 'request-1');
-    expect(till.waitingSales, isEmpty);
-  });
+      server.pendingCheckout!.complete(server.ordersByRequestId['request-1']!);
+      await till.syncPending();
+      expect(server.ordersByRequestId, hasLength(1));
+      expect(server.uploads.single.requestId, 'request-1');
+      expect(till.waitingSales, isEmpty);
+    },
+  );
 
   test(
     'a sale taken with no connection is kept and shown as waiting',
@@ -300,36 +303,41 @@ void main() {
     },
   );
 
-  test('cached modifiers do not block product taps on a slow request', () async {
-    final till = openTill();
-    await till.getModifierGroups('item-bowl');
-    server.pendingModifierLoad = Completer<List<PosModifierGroup>>();
+  test(
+    'cached modifiers do not block product taps on a slow request',
+    () async {
+      final till = openTill();
+      await till.getModifierGroups('item-bowl');
+      server.pendingModifierLoad = Completer<List<PosModifierGroup>>();
 
-    final groups = await till.getModifierGroups('item-bowl')
-        .timeout(const Duration(milliseconds: 100));
-    expect(groups.single.options.single.name, 'Egg');
-    server.pendingModifierLoad!.complete(const []);
-    await pumpEventQueue();
-  });
+      final groups = await till
+          .getModifierGroups('item-bowl')
+          .timeout(const Duration(milliseconds: 100));
+      expect(groups.single.options.single.name, 'Egg');
+      server.pendingModifierLoad!.complete(const []);
+      await pumpEventQueue();
+    },
+  );
 
-  test('an uncached product fails quickly instead of skipping its options', () async {
-    final till = openTill(
-      cachedReadTimeout: const Duration(milliseconds: 20),
-    );
-    server.pendingModifierLoad = Completer<List<PosModifierGroup>>();
+  test(
+    'an uncached product fails quickly instead of skipping its options',
+    () async {
+      final till = openTill(
+        cachedReadTimeout: const Duration(milliseconds: 20),
+      );
+      server.pendingModifierLoad = Completer<List<PosModifierGroup>>();
 
-    await expectLater(
-      till.getModifierGroups('item-bowl'),
-      throwsA(isA<OfflineUnavailableException>()),
-    );
-    expect(till.isOffline, isTrue);
-    server.pendingModifierLoad!.complete(const []);
-  });
+      await expectLater(
+        till.getModifierGroups('item-bowl'),
+        throwsA(isA<OfflineUnavailableException>()),
+      );
+      expect(till.isOffline, isTrue);
+      server.pendingModifierLoad!.complete(const []);
+    },
+  );
 
   test('a saved menu falls back quickly on a stalled network read', () async {
-    final till = openTill(
-      cachedReadTimeout: const Duration(milliseconds: 20),
-    );
+    final till = openTill(cachedReadTimeout: const Duration(milliseconds: 20));
     await warmUp(till);
     server.pendingMenuLoad = Completer<List<PosMenuItem>>();
 
@@ -341,9 +349,7 @@ void main() {
   });
 
   test('a saved shift falls back quickly without delaying checkout', () async {
-    final till = openTill(
-      cachedReadTimeout: const Duration(milliseconds: 20),
-    );
+    final till = openTill(cachedReadTimeout: const Duration(milliseconds: 20));
     await warmUp(till);
     server.pendingShiftLoad = Completer<String?>();
 

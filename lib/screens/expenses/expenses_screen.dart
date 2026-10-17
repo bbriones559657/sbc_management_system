@@ -135,8 +135,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     }).toList();
     filtered.sort((a, b) {
       final dates = _newestFirst
-          ? (b.expenseDate ?? DateTime(1970)).compareTo(a.expenseDate ?? DateTime(1970))
-          : (a.expenseDate ?? DateTime(1970)).compareTo(b.expenseDate ?? DateTime(1970));
+          ? (b.expenseDate ?? DateTime(1970)).compareTo(
+              a.expenseDate ?? DateTime(1970),
+            )
+          : (a.expenseDate ?? DateTime(1970)).compareTo(
+              b.expenseDate ?? DateTime(1970),
+            );
       if (dates != 0) return dates;
       return _newestFirst ? b.id.compareTo(a.id) : a.id.compareTo(b.id);
     });
@@ -156,8 +160,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final pageCount = filteredExpenses.isEmpty
         ? 0
         : (filteredExpenses.length + _pageSize - 1) ~/ _pageSize;
-    final page = pageCount == 0 ? 0 : (_page < pageCount ? _page : pageCount - 1);
-    final visible = filteredExpenses.skip(page * _pageSize).take(_pageSize).toList();
+    final page = pageCount == 0
+        ? 0
+        : (_page < pageCount ? _page : pageCount - 1);
+    final visible = filteredExpenses
+        .skip(page * _pageSize)
+        .take(_pageSize)
+        .toList();
     final total = filteredExpenses.fold<double>(
       0,
       (sum, expense) => sum + expense.amount,
@@ -236,10 +245,18 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     final sort = DropdownButtonFormField<bool>(
                       initialValue: _newestFirst,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Sort by date'),
+                      decoration: const InputDecoration(
+                        labelText: 'Sort by date',
+                      ),
                       items: const [
-                        DropdownMenuItem(value: true, child: Text('Newest first')),
-                        DropdownMenuItem(value: false, child: Text('Oldest first')),
+                        DropdownMenuItem(
+                          value: true,
+                          child: Text('Newest first'),
+                        ),
+                        DropdownMenuItem(
+                          value: false,
+                          child: Text('Oldest first'),
+                        ),
                       ],
                       onChanged: (value) {
                         if (value == null) return;
@@ -400,11 +417,18 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text('Date: ${expense.date}'),
           Text('Category: ${expense.category}'),
-          Text('Supplier: ${expense.supplierName.isEmpty ? '—' : expense.supplierName}'),
-          Text('Reference: ${expense.referenceNumber.isEmpty ? '—' : expense.referenceNumber}'),
+          Text(
+            'Supplier: ${expense.supplierName.isEmpty ? '—' : expense.supplierName}',
+          ),
+          Text(
+            'Reference: ${expense.referenceNumber.isEmpty ? '—' : expense.referenceNumber}',
+          ),
           if (expense.notes.isNotEmpty) Text('Notes: ${expense.notes}'),
           const SizedBox(height: AppSpacing.sm),
-          Text('Amount: ${_money(expense.amount)}', style: AppTextStyles.bodyMedium),
+          Text(
+            'Amount: ${_money(expense.amount)}',
+            style: AppTextStyles.bodyMedium,
+          ),
         ],
       ),
     );

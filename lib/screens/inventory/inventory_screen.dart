@@ -462,7 +462,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
               final filtered = _filterMovements(movements, items);
               final pageCount = filtered.isEmpty
                   ? 0
-                  : (filtered.length + _historyPageSize - 1) ~/ _historyPageSize;
+                  : (filtered.length + _historyPageSize - 1) ~/
+                        _historyPageSize;
               final page = pageCount == 0
                   ? 0
                   : (_historyPage < pageCount ? _historyPage : pageCount - 1);
@@ -483,91 +484,108 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             title: 'No matching movements',
                             message: 'Try changing the history filters or reference search.',
                           )
-                        : Column(children: [
-                          Expanded(child: SingleChildScrollView(
-                            child: DataTableCard(
-                              headers: const [
-                                'Date',
-                                'Item',
-                                'Movement',
-                                'Quantity',
-                                '',
-                              ],
-                              flexes: const [3, 3, 2, 2, 3],
-                              onRowTap: [
-                                for (final movement in visible)
-                                  () => _showMovementDetails(
-                                    movement,
-                                    itemById[movement.inventoryItemId],
-                                  ),
-                              ],
-                              rowTapLabels: [
-                                for (final movement in visible)
-                                  'View ${itemById[movement.inventoryItemId]?.name ?? 'item'} movement',
-                              ],
-                              rows: visible
-                                  .map(
-                                    (movement) => [
-                                      Text(
-                                        _formatDateTime(movement.createdAt),
-                                        style: AppTextStyles.body,
-                                      ),
-                                      Text(
-                                        itemById[movement.inventoryItemId]
-                                                ?.name ??
-                                            'Inventory item',
-                                        style: AppTextStyles.bodyMedium,
-                                      ),
-                                      Text(
-                                        _movementLabel(movement.movementType),
-                                        style: AppTextStyles.body,
-                                      ),
-                                      Text(
-                                        _signedQuantity(
-                                          movement.quantityDelta,
-                                          itemById[movement.inventoryItemId]
-                                                  ?.baseUomCode ??
-                                              '',
-                                        ),
-                                        style: AppTextStyles.bodyMedium
-                                            .copyWith(
-                                              color: movement.quantityDelta >= 0
-                                                  ? AppColors.success
-                                                  : AppColors.primary,
-                                            ),
-                                      ),
-                                      Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: movement.isReversed
-                                            ? const StatusBadge('Reversed')
-                                            : movement.canBeReversed &&
-                                                  widget.canManageInventory
-                                            ? OutlinedButton(
-                                                onPressed: () => _voidLotDisposal(
-                                                  movement,
-                                                  itemById[movement
-                                                              .inventoryItemId]
-                                                          ?.name ??
-                                                      'this item',
-                                                ),
-                                                child: const Text(
-                                                  'Undo throw-away',
-                                                ),
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
+                        : Column(
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: DataTableCard(
+                                    headers: const [
+                                      'Date',
+                                      'Item',
+                                      'Movement',
+                                      'Quantity',
+                                      '',
                                     ],
-                                  )
-                                  .toList(),
-                            ),
-                          )),
-                          TablePageControls(
-                            page: page,
-                            hasMore: page + 1 < pageCount,
-                            onPrevious: () => setState(() => _historyPage = page - 1),
-                            onNext: () => setState(() => _historyPage = page + 1),
+                                    flexes: const [3, 3, 2, 2, 3],
+                                    onRowTap: [
+                                      for (final movement in visible)
+                                        () => _showMovementDetails(
+                                          movement,
+                                          itemById[movement.inventoryItemId],
+                                        ),
+                                    ],
+                                    rowTapLabels: [
+                                      for (final movement in visible)
+                                        'View ${itemById[movement.inventoryItemId]?.name ?? 'item'} movement',
+                                    ],
+                                    rows: visible
+                                        .map(
+                                          (movement) => [
+                                            Text(
+                                              _formatDateTime(
+                                                movement.createdAt,
+                                              ),
+                                              style: AppTextStyles.body,
+                                            ),
+                                            Text(
+                                              itemById[movement.inventoryItemId]
+                                                      ?.name ??
+                                                  'Inventory item',
+                                              style: AppTextStyles.bodyMedium,
+                                            ),
+                                            Text(
+                                              _movementLabel(
+                                                movement.movementType,
+                                              ),
+                                              style: AppTextStyles.body,
+                                            ),
+                                            Text(
+                                              _signedQuantity(
+                                                movement.quantityDelta,
+                                                itemById[movement
+                                                            .inventoryItemId]
+                                                        ?.baseUomCode ??
+                                                    '',
+                                              ),
+                                              style: AppTextStyles.bodyMedium
+                                                  .copyWith(
+                                                    color:
+                                                        movement.quantityDelta >=
+                                                            0
+                                                        ? AppColors.success
+                                                        : AppColors.primary,
+                                                  ),
+                                            ),
+                                            Align(
+                                              alignment: Alignment.centerLeft,
+                                              child: movement.isReversed
+                                                  ? const StatusBadge(
+                                                      'Reversed',
+                                                    )
+                                                  : movement.canBeReversed &&
+                                                        widget
+                                                            .canManageInventory
+                                                  ? OutlinedButton(
+                                                      onPressed: () =>
+                                                          _voidLotDisposal(
+                                                            movement,
+                                                            itemById[movement
+                                                                        .inventoryItemId]
+                                                                    ?.name ??
+                                                                'this item',
+                                                          ),
+                                                      child: const Text(
+                                                        'Undo throw-away',
+                                                      ),
+                                                    )
+                                                  : const SizedBox.shrink(),
+                                            ),
+                                          ],
+                                        )
+                                        .toList(),
+                                  ),
+                                ),
+                              ),
+                              TablePageControls(
+                                page: page,
+                                hasMore: page + 1 < pageCount,
+                                onPrevious: () =>
+                                    setState(() => _historyPage = page - 1),
+                                onNext: () =>
+                                    setState(() => _historyPage = page + 1),
+                              ),
+                            ],
                           ),
-                        ]),
                   ),
                 ],
               );
@@ -731,9 +749,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           ? b.createdAt.compareTo(a.createdAt)
           : a.createdAt.compareTo(b.createdAt);
       if (dates != 0) return dates;
-      return _historyNewestFirst
-          ? b.id.compareTo(a.id)
-          : a.id.compareTo(b.id);
+      return _historyNewestFirst ? b.id.compareTo(a.id) : a.id.compareTo(b.id);
     });
     return filtered;
   }
@@ -753,9 +769,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text('Date: ${_formatDateTime(movement.createdAt)}'),
           Text('Movement: ${_movementLabel(movement.movementType)}'),
-          Text('Quantity: ${_signedQuantity(movement.quantityDelta, item?.baseUomCode ?? '')}'),
-          Text('Document: ${movement.sourceDocumentNumber.isEmpty ? '—' : movement.sourceDocumentNumber}'),
-          Text('External reference: ${movement.externalReferenceNumber.isEmpty ? '—' : movement.externalReferenceNumber}'),
+          Text(
+            'Quantity: ${_signedQuantity(movement.quantityDelta, item?.baseUomCode ?? '')}',
+          ),
+          Text(
+            'Document: ${movement.sourceDocumentNumber.isEmpty ? '—' : movement.sourceDocumentNumber}',
+          ),
+          Text(
+            'External reference: ${movement.externalReferenceNumber.isEmpty ? '—' : movement.externalReferenceNumber}',
+          ),
           Text('Reason: ${movement.reason.isEmpty ? '—' : movement.reason}'),
           if (movement.isReversed) const StatusBadge('Reversed'),
         ],
@@ -860,7 +882,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
         DropdownMenuItem(value: 'name', child: Text('Item name')),
         DropdownMenuItem(value: 'expiry_soon', child: Text('Expiry: soonest')),
         DropdownMenuItem(value: 'expiry_late', child: Text('Expiry: latest')),
-        DropdownMenuItem(value: 'stock_low', child: Text('Lowest usable stock')),
+        DropdownMenuItem(
+          value: 'stock_low',
+          child: Text('Lowest usable stock'),
+        ),
       ],
       onChanged: (value) {
         if (value == null) return;
@@ -887,16 +912,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final page = _overviewPage < pageCount ? _overviewPage : pageCount - 1;
     final visible = filtered.skip(page * pageSize).take(pageSize).toList();
     final table = DataTableCard(
-      headers: const [
-        'Item',
-        'Availability',
-        'Next Expiry',
-        'Status',
-      ],
+      headers: const ['Item', 'Availability', 'Next Expiry', 'Status'],
       flexes: const [3, 2, 2, 2],
-      onRowTap: [
-        for (final item in visible) () => _showItemDetails(item),
-      ],
+      onRowTap: [for (final item in visible) () => _showItemDetails(item)],
       rowTapLabels: [
         for (final item in visible) 'View ${item.name} stock details',
       ],
