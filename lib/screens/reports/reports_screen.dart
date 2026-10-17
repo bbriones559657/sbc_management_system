@@ -338,77 +338,77 @@ class _ReportsScreenState extends State<ReportsScreen> {
           if (selectedSection != null) _buildSection(selectedSection),
           if (selectedSection == null) ...[
             SummaryCardGrid(
-            children: [
-              SummaryCard(
-                label: 'Gross sales',
-                value: formatReportMoney(summary.grossSales),
-                subtitle: 'At menu prices, before discounts',
-                accentColor: AppColors.black,
-              ),
-              SummaryCard(
-                label: 'Discounts',
-                value: formatReportMoney(summary.discounts),
-                subtitle: 'Given on those sales',
-                accentColor: AppColors.orange,
-              ),
-              SummaryCard(
-                label: 'Refunds',
-                value: formatReportMoney(summary.refunds),
-                subtitle:
-                    '${summary.refundCount} '
-                    '${summary.refundCount == 1 ? 'refund' : 'refunds'} made '
-                    'in this period',
-                accentColor: AppColors.warning,
-              ),
-              SummaryCard(
-                label: 'Net sales',
-                value: formatReportMoney(summary.netSales),
-                subtitle: 'Gross sales less discounts and refunds',
-                accentColor: AppColors.primary,
-              ),
-              SummaryCard(
-                label: 'Orders',
-                value: '${summary.orders}',
-                subtitle:
-                    'Average ${formatReportMoney(summary.averageOrder)} '
-                    'after discounts',
-                accentColor: AppColors.info,
-              ),
-              SummaryCard(
-                label: 'Expenses',
-                value: formatReportMoney(summary.expenses),
-                subtitle: 'Posted in this period',
-                accentColor: AppColors.gray700,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Money In and Out', style: AppTextStyles.h3),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'These are separate figures. They are not added together '
-                  'and none of them is profit.',
-                  style: AppTextStyles.caption,
+                SummaryCard(
+                  label: 'Gross sales',
+                  value: formatReportMoney(summary.grossSales),
+                  subtitle: 'At menu prices, before discounts',
+                  accentColor: AppColors.black,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                _moneyRow(
-                  'Net sales less expenses',
-                  summary.netSalesLessExpenses,
+                SummaryCard(
+                  label: 'Discounts',
+                  value: formatReportMoney(summary.discounts),
+                  subtitle: 'Given on those sales',
+                  accentColor: AppColors.orange,
                 ),
-                _moneyRow('Stock received from suppliers', summary.purchases),
-                _moneyRow('Paid to suppliers', summary.supplierPayments),
-                _moneyRow(
-                  'Cost of stock recorded as lost',
-                  summary.stockLossCost,
+                SummaryCard(
+                  label: 'Refunds',
+                  value: formatReportMoney(summary.refunds),
+                  subtitle:
+                      '${summary.refundCount} '
+                      '${summary.refundCount == 1 ? 'refund' : 'refunds'} made '
+                      'in this period',
+                  accentColor: AppColors.warning,
+                ),
+                SummaryCard(
+                  label: 'Net sales',
+                  value: formatReportMoney(summary.netSales),
+                  subtitle: 'Gross sales less discounts and refunds',
+                  accentColor: AppColors.primary,
+                ),
+                SummaryCard(
+                  label: 'Orders',
+                  value: '${summary.orders}',
+                  subtitle:
+                      'Average ${formatReportMoney(summary.averageOrder)} '
+                      'after discounts',
+                  accentColor: AppColors.info,
+                ),
+                SummaryCard(
+                  label: 'Expenses',
+                  value: formatReportMoney(summary.expenses),
+                  subtitle: 'Posted in this period',
+                  accentColor: AppColors.gray700,
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.md),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Money In and Out', style: AppTextStyles.h3),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'These are separate figures. They are not added together '
+                    'and none of them is profit.',
+                    style: AppTextStyles.caption,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _moneyRow(
+                    'Net sales less expenses',
+                    summary.netSalesLessExpenses,
+                  ),
+                  _moneyRow('Stock received from suppliers', summary.purchases),
+                  _moneyRow('Paid to suppliers', summary.supplierPayments),
+                  _moneyRow(
+                    'Cost of stock recorded as lost',
+                    summary.stockLossCost,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
           ],
           const SizedBox(height: AppSpacing.lg),
         ],

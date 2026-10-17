@@ -143,13 +143,6 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     return filtered;
   }
 
-  double get _totalExpenses {
-    return _filteredExpenses.fold<double>(
-      0,
-      (sum, expense) => sum + expense.amount,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -158,6 +151,17 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
+
+    final filteredExpenses = _filteredExpenses;
+    final pageCount = filteredExpenses.isEmpty
+        ? 0
+        : (filteredExpenses.length + _pageSize - 1) ~/ _pageSize;
+    final page = pageCount == 0 ? 0 : (_page < pageCount ? _page : pageCount - 1);
+    final visible = filteredExpenses.skip(page * _pageSize).take(_pageSize).toList();
+    final total = filteredExpenses.fold<double>(
+      0,
+      (sum, expense) => sum + expense.amount,
+    );
 
     return AppPage(
       title: 'Expenses',
@@ -259,7 +263,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        if (_filteredExpenses.isEmpty)
+                        if (filteredExpenses.isEmpty)
                           const Padding(
                             padding: EdgeInsets.all(AppSpacing.xl),
                             child: Text('No expenses found.'),
@@ -274,20 +278,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             ],
                             flexes: const [2, 4, 2, 2],
                             onRowTap: [
-                              for (final expense in _filteredExpenses
-                                  .skip(_page * _pageSize)
-                                  .take(_pageSize))
+                              for (final expense in visible)
                                 () => _showExpenseDetails(expense),
                             ],
                             rowTapLabels: [
-                              for (final expense in _filteredExpenses
-                                  .skip(_page * _pageSize)
-                                  .take(_pageSize))
+                              for (final expense in visible)
                                 'View expense EX-${expense.expenseNumber}',
                             ],
-                            rows: _filteredExpenses
-                                .skip(_page * _pageSize)
-                                .take(_pageSize)
+                            rows: visible
                                 .map(
                                   (expense) => [
                                     Column(
@@ -340,30 +338,35 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 )
                                 .toList(),
                           ),
-                        if (_filteredExpenses.isNotEmpty)
+                        if (filteredExpenses.isNotEmpty)
                           TablePageControls(
-                            page: _page,
-                            hasMore: (_page + 1) * _pageSize < _filteredExpenses.length,
-                            onPrevious: () => setState(() => _page--),
-                            onNext: () => setState(() => _page++),
+                            page: page,
+                            hasMore: page + 1 < pageCount,
+                            onPrevious: () => setState(() => _page = page - 1),
+                            onNext: () => setState(() => _page = page + 1),
                           ),
                         const SizedBox(height: AppSpacing.md),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: SizedBox(
-                            width: 330,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 330),
                             child: SectionCard(
                               child: Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Total expenses',
-                                    style: AppTextStyles.caption,
+                                  const Expanded(
+                                    child: Text(
+                                      'Total expenses',
+                                      style: AppTextStyles.caption,
+                                    ),
                                   ),
-                                  Text(
-                                    _money(_totalExpenses),
-                                    style: AppTextStyles.h2,
+                                  Flexible(
+                                    child: Text(
+                                      _money(total),
+                                      textAlign: TextAlign.end,
+                                      style: AppTextStyles.h2,
+                                    ),
                                   ),
                                 ],
                               ),

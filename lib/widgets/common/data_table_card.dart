@@ -91,35 +91,38 @@ class DataTableCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) ...[
-          _row(rowIndex, Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (rows[rowIndex].isNotEmpty) _primaryCell(rowIndex),
-                if (rows[rowIndex].length > 1)
-                  const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: gap,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (int i = 1; i < rows[rowIndex].length; i++)
-                      SizedBox(
-                        width: cellWidth,
-                        child: _stackedCell(
-                          label: i < headers.length ? headers[i] : '',
-                          value: rows[rowIndex][i],
-                          labelBeside: columns == 1,
+          _row(
+            rowIndex,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: AppSpacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (rows[rowIndex].isNotEmpty) _primaryCell(rowIndex),
+                  if (rows[rowIndex].length > 1)
+                    const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: gap,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (int i = 1; i < rows[rowIndex].length; i++)
+                        SizedBox(
+                          width: cellWidth,
+                          child: _stackedCell(
+                            label: i < headers.length ? headers[i] : '',
+                            value: rows[rowIndex][i],
+                            labelBeside: columns == 1,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          )),
+          ),
           if (rowIndex != rows.length - 1)
             const Divider(height: 1, color: AppColors.gray200),
         ],
@@ -200,28 +203,31 @@ class DataTableCard extends StatelessWidget {
               ),
               const Divider(height: 1, color: AppColors.gray200),
               for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) ...[
-                _row(rowIndex, Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: [
-                      for (int i = 0; i < rows[rowIndex].length; i++)
-                        Expanded(
-                          flex: columnFlexes[i],
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              right: AppSpacing.sm,
+                _row(
+                  rowIndex,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < rows[rowIndex].length; i++)
+                          Expanded(
+                            flex: columnFlexes[i],
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                right: AppSpacing.sm,
+                              ),
+                              child: i == 0
+                                  ? _primaryCell(rowIndex)
+                                  : rows[rowIndex][i],
                             ),
-                            child: i == 0
-                                ? _primaryCell(rowIndex)
-                                : rows[rowIndex][i],
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                )),
+                ),
                 if (rowIndex != rows.length - 1)
                   const Divider(height: 1, color: AppColors.gray200),
               ],
