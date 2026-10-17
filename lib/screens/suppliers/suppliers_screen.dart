@@ -107,16 +107,21 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                       'Status',
                     ],
                     flexes: const [3, 3, 3, 2],
+                    onRowTap: [
+                      for (final supplier in suppliers)
+                        () => _showSupplierDetails(supplier),
+                    ],
+                    rowTapLabels: [
+                      for (final supplier in suppliers)
+                        'View supplier ${supplier.name}',
+                    ],
                     rows: suppliers
                         .map(
                           (supplier) => [
-                            InkWell(
-                              onTap: () => _showSupplierDetails(supplier),
-                              child: Text(
-                                supplier.name,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.primary,
-                                ),
+                            Text(
+                              supplier.name,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.primary,
                               ),
                             ),
                             Text(supplier.contact, style: AppTextStyles.body),

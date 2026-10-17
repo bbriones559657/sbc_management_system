@@ -4,6 +4,7 @@ import '../../domain/repositories/purchasing_repository.dart';
 import 'package_memory_query.dart';
 import '../../models/package_memory.dart';
 import '../../models/purchasing.dart';
+import '../../models/paged_result.dart';
 
 class SupabasePurchasingRepository implements PurchasingRepository {
   final SupabaseClient _client;
@@ -83,6 +84,27 @@ class SupabasePurchasingRepository implements PurchasingRepository {
   }
 
   @override
+  Future<PagedResult<PurchaseOrderSummary>> getPurchaseOrdersPage({
+    required int offset,
+    required int pageSize,
+    required bool newestFirst,
+  }) async {
+    final rows = await _client
+        .from('v_purchase_order_summary')
+        .select()
+        .order('created_at', ascending: !newestFirst)
+        .order('id', ascending: !newestFirst)
+        .range(offset, offset + pageSize);
+    final records = (rows as List)
+        .map((raw) => PurchaseOrderSummary.fromMap(Map<String, dynamic>.from(raw as Map)))
+        .toList();
+    return PagedResult(
+      items: records.take(pageSize).toList(),
+      hasMore: records.length > pageSize,
+    );
+  }
+
+  @override
   Future<List<PurchaseOrderLineRecord>> getPurchaseOrderLines(
     String purchaseOrderId,
   ) async {
@@ -127,6 +149,27 @@ class SupabasePurchasingRepository implements PurchasingRepository {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<PagedResult<GoodsReceiptSummary>> getGoodsReceiptsPage({
+    required int offset,
+    required int pageSize,
+    required bool newestFirst,
+  }) async {
+    final rows = await _client
+        .from('v_goods_receipt_summary')
+        .select()
+        .order('received_at', ascending: !newestFirst)
+        .order('id', ascending: !newestFirst)
+        .range(offset, offset + pageSize);
+    final records = (rows as List)
+        .map((raw) => GoodsReceiptSummary.fromMap(Map<String, dynamic>.from(raw as Map)))
+        .toList();
+    return PagedResult(
+      items: records.take(pageSize).toList(),
+      hasMore: records.length > pageSize,
+    );
   }
 
   @override

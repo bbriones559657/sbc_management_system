@@ -13,6 +13,7 @@ import '../../widgets/common/data_table_card.dart';
 import '../../widgets/common/app_retry.dart';
 import '../../widgets/common/responsive_filter_bar.dart';
 import '../../widgets/common/section_card.dart';
+import '../../widgets/common/table_page_controls.dart';
 import '../../widgets/layout/app_page.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
@@ -34,6 +35,9 @@ class ExpensesScreen extends StatefulWidget {
 }
 
 class _ExpensesScreenState extends State<ExpensesScreen> {
+  static const int _pageSize = 25;
+  int _page = 0;
+  bool _newestFirst = true;
   List<ExpenseRecord> _expenses = [];
   List<ExpenseCategoryOption> _categories = [];
   List<ExpenseSupplierOption> _suppliers = [];
@@ -77,6 +81,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     setState(() {
       _isLoading = true;
       _loadError = null;
+      _page = 0;
     });
 
     try {
@@ -113,7 +118,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   List<ExpenseRecord> get _filteredExpenses {
     final query = _searchQuery.trim().toLowerCase();
 
-    return _expenses.where((expense) {
+    final filtered = _expenses.where((expense) {
       final matchesSearch =
           query.isEmpty ||
           expense.description.toLowerCase().contains(query) ||
@@ -128,6 +133,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
       return matchesSearch && matchesCategory;
     }).toList();
+    filtered.sort((a, b) {
+      final dates = _newestFirst
+          ? (b.expenseDate ?? DateTime(1970)).compareTo(a.expenseDate ?? DateTime(1970))
+          : (a.expenseDate ?? DateTime(1970)).compareTo(b.expenseDate ?? DateTime(1970));
+      if (dates != 0) return dates;
+      return _newestFirst ? b.id.compareTo(a.id) : a.id.compareTo(b.id);
+    });
+    return filtered;
   }
 
   double get _totalExpenses {
@@ -183,7 +196,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   builder: (context) {
                     final search = TextField(
                       onChanged: (value) {
-                        setState(() => _searchQuery = value);
+                        setState(() {
+                          _searchQuery = value;
+                          _page = 0;
+                        });
                       },
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.search),
@@ -206,14 +222,34 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ],
                       onChanged: (value) {
                         if (value == null) return;
-                        setState(() => _selectedCategory = value);
+                        setState(() {
+                          _selectedCategory = value;
+                          _page = 0;
+                        });
+                      },
+                    );
+
+                    final sort = DropdownButtonFormField<bool>(
+                      initialValue: _newestFirst,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Sort by date'),
+                      items: const [
+                        DropdownMenuItem(value: true, child: Text('Newest first')),
+                        DropdownMenuItem(value: false, child: Text('Oldest first')),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _newestFirst = value;
+                          _page = 0;
+                        });
                       },
                     );
 
                     return ResponsiveFilterBar(
                       primary: search,
-                      filters: [category],
-                      filterWidths: const [230],
+                      filters: [category, sort],
+                      filterWidths: const [230, 170],
                       breakpoint: 620,
                     );
                   },
@@ -233,13 +269,25 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             headers: const [
                               'Date',
                               'Purpose',
-                              'Category',
-                              'Supplier / Reference',
                               'Amount',
                               'Actions',
                             ],
-                            flexes: const [2, 4, 3, 3, 2, 2],
+                            flexes: const [2, 4, 2, 2],
+                            onRowTap: [
+                              for (final expense in _filteredExpenses
+                                  .skip(_page * _pageSize)
+                                  .take(_pageSize))
+                                () => _showExpenseDetails(expense),
+                            ],
+                            rowTapLabels: [
+                              for (final expense in _filteredExpenses
+                                  .skip(_page * _pageSize)
+                                  .take(_pageSize))
+                                'View expense EX-${expense.expenseNumber}',
+                            ],
                             rows: _filteredExpenses
+                                .skip(_page * _pageSize)
+                                .take(_pageSize)
                                 .map(
                                   (expense) => [
                                     Column(
@@ -260,27 +308,6 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                     Text(
                                       expense.description,
                                       style: AppTextStyles.body,
-                                    ),
-                                    Text(
-                                      expense.category,
-                                      style: AppTextStyles.body,
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          expense.supplierName.isEmpty
-                                              ? '—'
-                                              : expense.supplierName,
-                                          style: AppTextStyles.body,
-                                        ),
-                                        if (expense.referenceNumber.isNotEmpty)
-                                          Text(
-                                            expense.referenceNumber,
-                                            style: AppTextStyles.caption,
-                                          ),
-                                      ],
                                     ),
                                     Text(
                                       _money(expense.amount),
@@ -312,6 +339,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                   ],
                                 )
                                 .toList(),
+                          ),
+                        if (_filteredExpenses.isNotEmpty)
+                          TablePageControls(
+                            page: _page,
+                            hasMore: (_page + 1) * _pageSize < _filteredExpenses.length,
+                            onPrevious: () => setState(() => _page--),
+                            onNext: () => setState(() => _page++),
                           ),
                         const SizedBox(height: AppSpacing.md),
                         Align(
@@ -347,6 +381,30 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   Future<void> _showAddExpense() async {
     await _showExpenseEditor();
+  }
+
+  Future<void> _showExpenseDetails(ExpenseRecord expense) async {
+    await showPrototypeDialog<void>(
+      context: context,
+      title: expense.expenseNumber > 0
+          ? 'Expense EX-${expense.expenseNumber}'
+          : 'Expense details',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(expense.description, style: AppTextStyles.h3),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Date: ${expense.date}'),
+          Text('Category: ${expense.category}'),
+          Text('Supplier: ${expense.supplierName.isEmpty ? '—' : expense.supplierName}'),
+          Text('Reference: ${expense.referenceNumber.isEmpty ? '—' : expense.referenceNumber}'),
+          if (expense.notes.isNotEmpty) Text('Notes: ${expense.notes}'),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Amount: ${_money(expense.amount)}', style: AppTextStyles.bodyMedium),
+        ],
+      ),
+    );
   }
 
   Future<void> _showEditExpense(ExpenseRecord expense) async {

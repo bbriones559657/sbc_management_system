@@ -11,7 +11,10 @@ class SupabaseExpenseRepository implements ExpenseRepository {
 
   @override
   Future<List<ExpenseRecord>> getExpenses() async {
-    final rows = await _client
+    const batchSize = 200;
+    final rows = <dynamic>[];
+    for (var offset = 0; ; offset += batchSize) {
+      final batch = await _client
         .from('expenses')
         .select(
           'id, expense_number, expense_type, expense_date, description, '
@@ -21,9 +24,14 @@ class SupabaseExpenseRepository implements ExpenseRepository {
         )
         .neq('status', 'VOIDED')
         .order('expense_date', ascending: false)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .range(offset, offset + batchSize - 1);
+      rows.addAll(batch);
+      if (batch.length < batchSize) break;
+    }
 
-    return (rows as List).map((raw) {
+    return rows.map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
       final categoryRaw = row['expense_categories'];
       final category = categoryRaw is Map

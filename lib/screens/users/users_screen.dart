@@ -147,16 +147,20 @@ class _UsersScreenState extends State<UsersScreen> {
                             'Actions',
                           ],
                           flexes: const [3, 4, 2, 2, 2],
+                          onRowTap: [
+                            for (final user in users)
+                              () => _showUserDetails(user),
+                          ],
+                          rowTapLabels: [
+                            for (final user in users) 'View user ${user.name}',
+                          ],
                           rows: users
                               .map(
                                 (user) => [
-                                  InkWell(
-                                    onTap: () => _showUserDetails(user),
-                                    child: Text(
-                                      user.name,
-                                      style: AppTextStyles.bodyMedium.copyWith(
-                                        color: AppColors.primary,
-                                      ),
+                                  Text(
+                                    user.name,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: AppColors.primary,
                                     ),
                                   ),
                                   Text(

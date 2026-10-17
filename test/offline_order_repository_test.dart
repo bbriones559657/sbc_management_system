@@ -124,6 +124,9 @@ class _FakeServer extends FakeOrderRepository implements OfflineSaleUploader {
     return ordersByRequestId.values.toList();
   }
 
+  @override
+  Future<List<OrderRecord>> getOrderHistory() => getOrders();
+
   OrderRecord _store(String requestId, DateTime at, double amount) {
     return ordersByRequestId.putIfAbsent(
       requestId,

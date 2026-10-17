@@ -108,7 +108,19 @@ void main() {
     expect(find.text('At menu prices, before discounts'), findsOneWidget);
     expect(find.text('₱1,217.00'), findsOneWidget);
     expect(find.text('Gross sales less discounts and refunds'), findsOneWidget);
+    expect(find.text('Report type'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discounts Given').last);
+    await tester.pumpAndSettle();
     expect(find.text('No discounts given in this period.'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Items Sold').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Hot Coffee with a Very Long Descriptive Name'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Copy for Sheets'));
     await tester.pump();

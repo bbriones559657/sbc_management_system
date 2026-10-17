@@ -58,15 +58,22 @@ class SupabaseReportingRepository implements ReportingRepository {
     ).subtract(Duration(days: days - 1));
     final endExclusive = DateTime(now.year, now.month, now.day + 1);
 
-    final rows = await _client
-        .from('v_business_transaction_trace')
-        .select()
-        .gte('occurred_at', start.toUtc().toIso8601String())
-        .lt('occurred_at', endExclusive.toUtc().toIso8601String())
-        .order('occurred_at', ascending: false)
-        .limit(500);
+    const batchSize = 200;
+    final rows = <dynamic>[];
+    for (var offset = 0; ; offset += batchSize) {
+      final batch = await _client
+          .from('v_business_transaction_trace')
+          .select()
+          .gte('occurred_at', start.toUtc().toIso8601String())
+          .lt('occurred_at', endExclusive.toUtc().toIso8601String())
+          .order('occurred_at', ascending: false)
+          .order('event_key', ascending: false)
+          .range(offset, offset + batchSize - 1);
+      rows.addAll(batch);
+      if (batch.length < batchSize) break;
+    }
 
-    return (rows as List)
+    return rows
         .map(
           (raw) => TransactionTraceRecord.fromMap(
             Map<String, dynamic>.from(raw as Map),

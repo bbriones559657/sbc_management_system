@@ -17,12 +17,20 @@ class SupabaseInventoryRepository implements InventoryRepository {
 
   @override
   Future<List<InventoryItem>> getInventoryItems() async {
-    final rows = await _client
-        .from('v_inventory_catalog')
-        .select()
-        .order('name', ascending: true);
+    const batchSize = 200;
+    final rows = <dynamic>[];
+    for (var offset = 0; ; offset += batchSize) {
+      final batch = await _client
+          .from('v_inventory_catalog')
+          .select()
+          .order('name', ascending: true)
+          .order('inventory_item_id', ascending: true)
+          .range(offset, offset + batchSize - 1);
+      rows.addAll(batch);
+      if (batch.length < batchSize) break;
+    }
 
-    return (rows as List)
+    return rows
         .map(
           (row) => InventoryItem.fromMap(Map<String, dynamic>.from(row as Map)),
         )
@@ -116,6 +124,24 @@ class SupabaseInventoryRepository implements InventoryRepository {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<List<InventoryMovementRecord>> getMovementHistory() async {
+    const batchSize = 200;
+    final movements = <InventoryMovementRecord>[];
+    for (var offset = 0; ; offset += batchSize) {
+      final rows = await _client
+          .from('v_inventory_movement_history')
+          .select()
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(offset, offset + batchSize - 1);
+      movements.addAll((rows as List).map(
+        (row) => InventoryMovementRecord.fromMap(Map<String, dynamic>.from(row as Map)),
+      ));
+      if (rows.length < batchSize) return movements;
+    }
   }
 
   @override

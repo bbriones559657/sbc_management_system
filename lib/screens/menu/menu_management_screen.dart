@@ -176,14 +176,19 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
                         child: DataTableCard(
                           headers: const [
                             'Product',
-                            'Variant',
-                            'SKU',
-                            'Price',
-                            'Inventory',
-                            'Status',
+                            'Variant / Price',
+                            'Availability',
                             'Actions',
                           ],
-                          flexes: const [3, 2, 2, 2, 3, 2, 2],
+                          flexes: const [3, 3, 3, 2],
+                          onRowTap: [
+                            for (final variant in variants)
+                              () => _showVariantDetails(variant),
+                          ],
+                          rowTapLabels: [
+                            for (final variant in variants)
+                              'View ${variant.itemName}, ${variant.variantName}',
+                          ],
                           rows: variants
                               .map(
                                 (variant) => [
@@ -201,31 +206,25 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
                                       ),
                                     ],
                                   ),
-                                  Text(
-                                    variant.variantName,
-                                    style: AppTextStyles.body,
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(variant.variantName, style: AppTextStyles.body),
+                                      Text(_money(variant.price), style: AppTextStyles.bodyMedium),
+                                    ],
                                   ),
-                                  Text(
-                                    variant.sku.isEmpty ? '—' : variant.sku,
-                                    style: AppTextStyles.body,
-                                  ),
-                                  Text(
-                                    _money(variant.price),
-                                    style: AppTextStyles.bodyMedium,
-                                  ),
-                                  Text(
-                                    _inventorySummary(variant),
-                                    style: AppTextStyles.body,
-                                  ),
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: StatusBadge(
-                                      !variant.isActive
-                                          ? 'Inactive'
-                                          : variant.isAvailable
-                                          ? 'Active'
-                                          : 'Unavailable',
-                                    ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      StatusBadge(
+                                        !variant.isActive
+                                            ? 'Inactive'
+                                            : variant.isAvailable
+                                            ? 'Active'
+                                            : 'Unavailable',
+                                      ),
+                                      Text(_inventorySummary(variant), style: AppTextStyles.caption),
+                                    ],
                                   ),
                                   Align(
                                     alignment: Alignment.centerLeft,
@@ -307,6 +306,27 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
       inventory: inventory,
       existing: null,
       addVariantTo: null,
+    );
+  }
+
+  Future<void> _showVariantDetails(MenuVariantRecord variant) async {
+    await showPrototypeDialog<void>(
+      context: context,
+      title: variant.itemName,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Variant: ${variant.variantName}'),
+          Text('Category: ${variant.categoryName}'),
+          Text('Price: ${_money(variant.price)}'),
+          Text('SKU: ${variant.sku.isEmpty ? '—' : variant.sku}'),
+          Text('Inventory: ${_inventorySummary(variant)}'),
+          Text('Status: ${!variant.isActive ? 'Inactive' : variant.isAvailable ? 'Active' : 'Unavailable'}'),
+          if (variant.availabilityReason.isNotEmpty)
+            Text('Reason: ${variant.availabilityReason}'),
+        ],
+      ),
     );
   }
 

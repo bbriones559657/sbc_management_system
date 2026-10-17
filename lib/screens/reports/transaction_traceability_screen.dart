@@ -12,6 +12,7 @@ import '../../widgets/common/status_badge.dart';
 import '../../widgets/common/data_table_card.dart';
 import '../../widgets/common/responsive_filter_bar.dart';
 import '../../widgets/common/section_card.dart';
+import '../../widgets/common/table_page_controls.dart';
 import '../../widgets/layout/app_page.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
@@ -33,7 +34,10 @@ class TransactionTraceabilityScreen extends StatefulWidget {
 
 class _TransactionTraceabilityScreenState
     extends State<TransactionTraceabilityScreen> {
+  static const int _pageSize = 25;
   int _days = 30;
+  int _page = 0;
+  bool _newestFirst = true;
   String _eventType = 'ALL';
   String _search = '';
   late Future<List<TransactionTraceRecord>> _traceFuture;
@@ -88,7 +92,7 @@ class _TransactionTraceabilityScreenState
             '${BusinessProfileScope.of(context).tradeName} — '
             'Transactions',
         subtitles: [
-          'Last $_days days, up to 500 recent records · exported '
+          'Last $_days days · exported '
               '${formatReportDateTime(today)}',
           [
             'Type: ${_eventType == 'ALL' ? 'All' : _eventLabel(_eventType)}',
@@ -156,7 +160,7 @@ class _TransactionTraceabilityScreenState
   Widget build(BuildContext context) {
     return AppPage(
       title: 'Find a transaction',
-      subtitle: 'Follow each document back to its receipt/reference and employee (up to 500 recent records).',
+      subtitle: 'Follow each document back to its receipt/reference and employee.',
       action: Wrap(
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
@@ -198,6 +202,13 @@ class _TransactionTraceabilityScreenState
             snapshot.data ?? const <TransactionTraceRecord>[],
           );
           _visibleRecords = records;
+          final pageCount = records.isEmpty
+              ? 0
+              : (records.length + _pageSize - 1) ~/ _pageSize;
+          final page = pageCount == 0
+              ? 0
+              : (_page < pageCount ? _page : pageCount - 1);
+          final visible = records.skip(page * _pageSize).take(_pageSize).toList();
 
           return Column(
             children: [
@@ -212,7 +223,8 @@ class _TransactionTraceabilityScreenState
                           ),
                         ),
                       )
-                    : SingleChildScrollView(
+                    : Column(children: [
+                      Expanded(child: SingleChildScrollView(
                         child: DataTableCard(
                           headers: const [
                             'Date & Time',
@@ -224,7 +236,7 @@ class _TransactionTraceabilityScreenState
                             'Recorded By',
                           ],
                           flexes: const [2, 2, 3, 4, 3, 2, 3],
-                          rows: records
+                          rows: visible
                               .map(
                                 (record) => [
                                   Text(
@@ -318,7 +330,14 @@ class _TransactionTraceabilityScreenState
                               )
                               .toList(),
                         ),
+                      )),
+                      TablePageControls(
+                        page: page,
+                        hasMore: page + 1 < pageCount,
+                        onPrevious: () => setState(() => _page = page - 1),
+                        onNext: () => setState(() => _page = page + 1),
                       ),
+                    ]),
               ),
             ],
           );
@@ -329,7 +348,10 @@ class _TransactionTraceabilityScreenState
 
   Widget _buildFilters() {
     final search = TextField(
-      onChanged: (value) => setState(() => _search = value),
+      onChanged: (value) => setState(() {
+        _search = value;
+        _page = 0;
+      }),
       decoration: const InputDecoration(
         prefixIcon: Icon(Icons.search),
         hintText:
@@ -350,6 +372,7 @@ class _TransactionTraceabilityScreenState
         if (value == null) return;
         setState(() {
           _days = value;
+          _page = 0;
           _reload();
         });
       },
@@ -377,14 +400,34 @@ class _TransactionTraceabilityScreenState
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _eventType = value);
+        setState(() {
+          _eventType = value;
+          _page = 0;
+        });
+      },
+    );
+
+    final sort = DropdownButtonFormField<bool>(
+      initialValue: _newestFirst,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Sort by date'),
+      items: const [
+        DropdownMenuItem(value: true, child: Text('Newest first')),
+        DropdownMenuItem(value: false, child: Text('Oldest first')),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+        setState(() {
+          _newestFirst = value;
+          _page = 0;
+        });
       },
     );
 
     return ResponsiveFilterBar(
       primary: search,
-      filters: [period, type],
-      filterWidths: const [170, 210],
+      filters: [period, type, sort],
+      filterWidths: const [170, 210, 155],
     );
   }
 
@@ -393,7 +436,7 @@ class _TransactionTraceabilityScreenState
   ) {
     final query = _search.trim().toLowerCase();
 
-    return records.where((record) {
+    final filtered = records.where((record) {
       final typeMatches = _eventType == 'ALL' || record.eventType == _eventType;
       final searchMatches =
           query.isEmpty ||
@@ -405,6 +448,16 @@ class _TransactionTraceabilityScreenState
 
       return typeMatches && searchMatches;
     }).toList();
+    filtered.sort((a, b) {
+      final dates = _newestFirst
+          ? b.occurredAt.compareTo(a.occurredAt)
+          : a.occurredAt.compareTo(b.occurredAt);
+      if (dates != 0) return dates;
+      return _newestFirst
+          ? b.eventKey.compareTo(a.eventKey)
+          : a.eventKey.compareTo(b.eventKey);
+    });
+    return filtered;
   }
 
   String _eventLabel(String value) {

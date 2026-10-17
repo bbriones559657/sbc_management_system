@@ -8,11 +8,13 @@ import '../../core/theme/app_text_styles.dart';
 import '../../domain/repositories/purchasing_repository.dart';
 import '../../models/package_memory.dart';
 import '../../models/purchasing.dart';
+import '../../models/paged_result.dart';
 import '../../models/request_id.dart';
 import '../../widgets/common/app_dialog.dart';
 import '../../widgets/common/data_table_card.dart';
 import '../../widgets/common/app_retry.dart';
 import '../../widgets/common/status_badge.dart';
+import '../../widgets/common/table_page_controls.dart';
 import '../../widgets/layout/app_page.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
@@ -34,9 +36,14 @@ class PurchasingScreen extends StatefulWidget {
 }
 
 class _PurchasingScreenState extends State<PurchasingScreen> {
+  static const int _pageSize = 25;
   int _tab = 0;
-  late Future<List<PurchaseOrderSummary>> _purchaseOrdersFuture;
-  late Future<List<GoodsReceiptSummary>> _receiptsFuture;
+  int _purchaseOrderPage = 0;
+  int _receiptPage = 0;
+  bool _newestPurchaseOrdersFirst = true;
+  bool _newestReceiptsFirst = true;
+  late Future<PagedResult<PurchaseOrderSummary>> _purchaseOrdersFuture;
+  late Future<PagedResult<GoodsReceiptSummary>> _receiptsFuture;
 
   @override
   void initState() {
@@ -61,8 +68,16 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
   }
 
   void _reload() {
-    _purchaseOrdersFuture = widget.purchasingRepository.getPurchaseOrders();
-    _receiptsFuture = widget.purchasingRepository.getGoodsReceipts();
+    _purchaseOrdersFuture = widget.purchasingRepository.getPurchaseOrdersPage(
+      offset: _purchaseOrderPage * _pageSize,
+      pageSize: _pageSize,
+      newestFirst: _newestPurchaseOrdersFirst,
+    );
+    _receiptsFuture = widget.purchasingRepository.getGoodsReceiptsPage(
+      offset: _receiptPage * _pageSize,
+      pageSize: _pageSize,
+      newestFirst: _newestReceiptsFirst,
+    );
   }
 
   void _refresh() {
@@ -86,6 +101,8 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
         children: [
           Wrap(
             spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ChoiceChip(
                 label: const Text('Purchase orders'),
@@ -96,6 +113,34 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                 label: const Text('Deliveries'),
                 selected: _tab == 1,
                 onSelected: (_) => setState(() => _tab = 1),
+              ),
+              SizedBox(
+                width: 210,
+                child: DropdownButtonFormField<bool>(
+                  key: ValueKey('purchase-sort-$_tab'),
+                  initialValue: _tab == 0
+                      ? _newestPurchaseOrdersFirst
+                      : _newestReceiptsFirst,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Sort by date'),
+                  items: const [
+                    DropdownMenuItem(value: true, child: Text('Newest first')),
+                    DropdownMenuItem(value: false, child: Text('Oldest first')),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      if (_tab == 0) {
+                        _newestPurchaseOrdersFirst = value;
+                        _purchaseOrderPage = 0;
+                      } else {
+                        _newestReceiptsFirst = value;
+                        _receiptPage = 0;
+                      }
+                      _reload();
+                    });
+                  },
+                ),
               ),
             ],
           ),
@@ -109,7 +154,7 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
   }
 
   Widget _buildPurchaseOrders() {
-    return FutureBuilder<List<PurchaseOrderSummary>>(
+    return FutureBuilder<PagedResult<PurchaseOrderSummary>>(
       future: _purchaseOrdersFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -120,30 +165,48 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
           return _error(snapshot.error);
         }
 
-        final orders = snapshot.data ?? const <PurchaseOrderSummary>[];
+        final orders = snapshot.data?.items ?? const <PurchaseOrderSummary>[];
 
         if (orders.isEmpty) {
+          if (_purchaseOrderPage > 0) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _purchaseOrderPage--;
+                  _reload();
+                }),
+                child: const Text('This page is empty. Previous page'),
+              ),
+            );
+          }
           return const Center(child: Text('No purchase orders recorded yet.'));
         }
 
-        return SingleChildScrollView(
+        return Column(
+          children: [
+          Expanded(child: SingleChildScrollView(
           child: DataTableCard(
             headers: const [
               'PO',
               'Supplier',
-              'Lines',
               'Expected',
               'Total',
               'Status',
               'Actions',
             ],
-            flexes: const [1, 3, 1, 2, 2, 2, 3],
+            flexes: const [2, 3, 2, 2, 2, 3],
+            onRowTap: [
+              for (final order in orders) () => _showPurchaseOrderDetails(order),
+            ],
+            rowTapLabels: [
+              for (final order in orders)
+                'View purchase order PO-${order.number}',
+            ],
             rows: orders
                 .map(
                   (order) => [
                     Text('PO-${order.number}', style: AppTextStyles.bodyMedium),
                     Text(order.supplierName, style: AppTextStyles.body),
-                    Text('${order.lineCount}', style: AppTextStyles.body),
                     Text(
                       order.expectedDate == null
                           ? '—'
@@ -178,14 +241,27 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                   ],
                 )
                 .toList(),
+          )),
+          TablePageControls(
+            page: _purchaseOrderPage,
+            hasMore: snapshot.data?.hasMore ?? false,
+            onPrevious: () => setState(() {
+              _purchaseOrderPage--;
+              _reload();
+            }),
+            onNext: () => setState(() {
+              _purchaseOrderPage++;
+              _reload();
+            }),
           ),
+          ],
         );
       },
     );
   }
 
   Widget _buildGoodsReceipts() {
-    return FutureBuilder<List<GoodsReceiptSummary>>(
+    return FutureBuilder<PagedResult<GoodsReceiptSummary>>(
       future: _receiptsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -196,26 +272,43 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
           return _error(snapshot.error);
         }
 
-        final receipts = snapshot.data ?? const <GoodsReceiptSummary>[];
+        final receipts = snapshot.data?.items ?? const <GoodsReceiptSummary>[];
 
         if (receipts.isEmpty) {
+          if (_receiptPage > 0) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _receiptPage--;
+                  _reload();
+                }),
+                child: const Text('This page is empty. Previous page'),
+              ),
+            );
+          }
           return const Center(child: Text('No goods receipts recorded yet.'));
         }
 
-        return SingleChildScrollView(
+        return Column(
+          children: [
+          Expanded(child: SingleChildScrollView(
           child: DataTableCard(
             headers: const [
               'Receipt',
               'Supplier',
-              'PO',
-              'Invoice / Receipt',
               'Received',
-              'Lines',
               'Total',
               'Status',
-              'Actions',
             ],
-            flexes: const [2, 3, 2, 2, 2, 1, 2, 2, 2],
+            flexes: const [2, 3, 2, 2, 2],
+            onRowTap: [
+              for (final receipt in receipts)
+                () => _showReceiptDetails(receipt),
+            ],
+            rowTapLabels: [
+              for (final receipt in receipts)
+                'View delivery GR-${receipt.number}',
+            ],
             rows: receipts
                 .map(
                   (receipt) => [
@@ -225,22 +318,9 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                     ),
                     Text(receipt.supplierName, style: AppTextStyles.body),
                     Text(
-                      receipt.purchaseOrderNumber == null
-                          ? 'Direct'
-                          : 'PO-${receipt.purchaseOrderNumber}',
-                      style: AppTextStyles.body,
-                    ),
-                    Text(
-                      receipt.supplierInvoiceNumber.isEmpty
-                          ? '—'
-                          : receipt.supplierInvoiceNumber,
-                      style: AppTextStyles.body,
-                    ),
-                    Text(
                       _formatDate(receipt.receivedAt),
                       style: AppTextStyles.body,
                     ),
-                    Text('${receipt.lineCount}', style: AppTextStyles.body),
                     Text(
                       _money(receipt.total),
                       style: AppTextStyles.bodyMedium,
@@ -249,16 +329,105 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                       alignment: Alignment.centerLeft,
                       child: StatusBadge(_statusLabel(receipt.status)),
                     ),
-                    TextButton(
-                      onPressed: () => _showReceiptDetails(receipt),
-                      child: const Text('View'),
-                    ),
                   ],
                 )
                 .toList(),
+          )),
+          TablePageControls(
+            page: _receiptPage,
+            hasMore: snapshot.data?.hasMore ?? false,
+            onPrevious: () => setState(() {
+              _receiptPage--;
+              _reload();
+            }),
+            onNext: () => setState(() {
+              _receiptPage++;
+              _reload();
+            }),
           ),
+          ],
         );
       },
+    );
+  }
+
+  Future<void> _showPurchaseOrderDetails(PurchaseOrderSummary order) async {
+    List<PurchaseOrderLineRecord> lines;
+    try {
+      lines = await widget.purchasingRepository.getPurchaseOrderLines(order.id);
+    } on PostgrestException catch (error) {
+      if (mounted) _showMessage(error.message);
+      return;
+    } catch (error) {
+      if (mounted) _showMessage(errorText(error));
+      return;
+    }
+
+    if (!mounted) return;
+
+    await showPrototypeDialog(
+      context: context,
+      title: 'Purchase order PO-${order.number}',
+      width: 760,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StatusBadge(_statusLabel(order.status)),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.sm,
+            children: [
+              _receiptDetail('Supplier', order.supplierName),
+              _receiptDetail('Created', _formatDate(order.createdAt)),
+              _receiptDetail(
+                'Expected delivery',
+                order.expectedDate == null
+                    ? 'Not set'
+                    : _formatDate(order.expectedDate!),
+              ),
+              _receiptDetail('Items', '${order.lineCount}'),
+              _receiptDetail('Total ordered', _money(order.totalAmount)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const Text('Ordered items', style: AppTextStyles.h3),
+          const SizedBox(height: AppSpacing.sm),
+          if (lines.isEmpty)
+            _emptyLines()
+          else
+            for (final line in lines)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.gray100,
+                  borderRadius: AppRadius.all,
+                  border: Border.all(color: AppColors.gray200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(line.inventoryItemName, style: AppTextStyles.bodyMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Ordered: ${_qty(line.orderedQuantity)} '
+                      '${line.purchaseUomCode} • Unit cost: ${_money(line.unitCost)}',
+                      style: AppTextStyles.body,
+                    ),
+                    Text(
+                      'Received: ${_qty(line.receivedQuantity)} • '
+                      'Still due: ${_qty(line.remainingQuantity)} '
+                      '${line.purchaseUomCode}',
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
     );
   }
 

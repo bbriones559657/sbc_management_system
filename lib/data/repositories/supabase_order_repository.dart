@@ -15,6 +15,17 @@ import '../../models/shift_cash_snapshot.dart';
 import '../../models/shift_report.dart';
 
 class SupabaseOrderRepository implements OrderRepository, OfflineSaleUploader {
+  static const _orderColumns =
+      'id, order_number, created_at, employee_name_snapshot, order_type, '
+      'total_amount, subtotal, discount_amount, status, customer_name, '
+      'table_number, delivery_reference, '
+      'order_discounts(discount_name_snapshot), '
+      'order_items(id, item_name_snapshot, variant_name_snapshot, quantity, '
+      'unit_price, modifier_total_per_unit, special_instructions, '
+      'order_item_modifiers(modifier_name_snapshot, quantity)), '
+      'refunds(total_amount, status), '
+      'payments(amount, amount_tendered, change_amount, transaction_type, status, '
+      'payment_methods(name, code)), sales_invoices(invoice_number)';
   final SupabaseClient _client;
 
   SupabaseOrderRepository({SupabaseClient? client})
@@ -24,23 +35,31 @@ class SupabaseOrderRepository implements OrderRepository, OfflineSaleUploader {
   Future<List<OrderRecord>> getOrders() async {
     final rows = await _client
         .from('orders')
-        .select(
-          'id, order_number, created_at, employee_name_snapshot, order_type, '
-          'total_amount, subtotal, discount_amount, status, customer_name, '
-          'table_number, delivery_reference, '
-          'order_discounts(discount_name_snapshot), '
-          'order_items(id, item_name_snapshot, variant_name_snapshot, quantity, '
-          'unit_price, modifier_total_per_unit, special_instructions, '
-          'order_item_modifiers(modifier_name_snapshot, quantity)), '
-          'refunds(total_amount, status), '
-          'payments(amount, amount_tendered, change_amount, transaction_type, status, '
-          'payment_methods(name, code)), sales_invoices(invoice_number)',
-        )
-        .order('created_at', ascending: false);
+        .select(_orderColumns)
+        .order('created_at', ascending: false)
+        .limit(20);
 
     return (rows as List)
         .map((row) => _orderFromMap(Map<String, dynamic>.from(row as Map)))
         .toList();
+  }
+
+  @override
+  Future<List<OrderRecord>> getOrderHistory() async {
+    const batchSize = 200;
+    final history = <OrderRecord>[];
+    for (var offset = 0; ; offset += batchSize) {
+      final rows = await _client
+          .from('orders')
+          .select(_orderColumns)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(offset, offset + batchSize - 1);
+      history.addAll((rows as List).map(
+        (row) => _orderFromMap(Map<String, dynamic>.from(row as Map)),
+      ));
+      if (rows.length < batchSize) return history;
+    }
   }
 
   @override

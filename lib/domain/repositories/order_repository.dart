@@ -11,6 +11,10 @@ import '../../models/shift_report.dart';
 abstract class OrderRepository {
   Future<List<OrderRecord>> getOrders();
 
+  /// Complete order history for search and paging. Keep pending offline
+  /// sales in this list; the recent-orders call can remain lightweight.
+  Future<List<OrderRecord>> getOrderHistory();
+
   Future<void> voidOrder(
     String id, {
     String reason = '',

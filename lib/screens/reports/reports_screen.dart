@@ -36,6 +36,8 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   _Period _period = _Period.last7;
+  String _selectedSection = 'overview';
+  bool _newestReportFirst = true;
   late DateTime _from;
   late DateTime _to;
   late Future<BusinessReport> _reportFuture;
@@ -248,12 +250,94 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _buildReport(BusinessReport report) {
     final summary = report.summary;
+    final rawSection = report.sections
+        .where((section) => section.id == _selectedSection)
+        .firstOrNull;
+    final selectedSection = rawSection == null
+        ? null
+        : _sortDatedSection(rawSection);
+    final hasDateColumn = rawSection?.columns.any(
+          (column) => column.kind == ReportValueKind.date ||
+              column.kind == ReportValueKind.dateTime,
+        ) ?? false;
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SummaryCardGrid(
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey(_selectedSection),
+              initialValue: selectedSection?.id ?? 'overview',
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Report type'),
+              items: [
+                const DropdownMenuItem(
+                  value: 'overview',
+                  child: Text('Overview'),
+                ),
+                for (final section in report.sections)
+                  DropdownMenuItem(
+                    value: section.id,
+                    child: Text(section.title, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedSection = value);
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => _exportExcel(
+                  'report',
+                  (businessName, exportedAt) => businessReportWorkbook(
+                    report,
+                    exportedAt: exportedAt,
+                    businessName: businessName,
+                  ),
+                ),
+                icon: Icon(_exportIcon, size: 18),
+                label: Text(
+                  exportSavesToDownloads
+                      ? 'Download Whole Report (Excel)'
+                      : 'Share Whole Report (Excel)',
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _copy(report.toTsv(), 'The whole report was'),
+                icon: const Icon(Icons.copy_all_outlined, size: 18),
+                label: const Text('Copy Whole Report for Sheets'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (hasDateColumn) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 210),
+              child: DropdownButtonFormField<bool>(
+                initialValue: _newestReportFirst,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Sort by date'),
+                items: const [
+                  DropdownMenuItem(value: true, child: Text('Newest first')),
+                  DropdownMenuItem(value: false, child: Text('Oldest first')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _newestReportFirst = value);
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (selectedSection != null) _buildSection(selectedSection),
+          if (selectedSection == null) ...[
+            SummaryCardGrid(
             children: [
               SummaryCard(
                 label: 'Gross sales',
@@ -325,40 +409,37 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            children: [
-              ElevatedButton.icon(
-                onPressed: () => _exportExcel(
-                  'report',
-                  (businessName, exportedAt) => businessReportWorkbook(
-                    report,
-                    exportedAt: exportedAt,
-                    businessName: businessName,
-                  ),
-                ),
-                icon: Icon(_exportIcon, size: 18),
-                label: Text(
-                  exportSavesToDownloads
-                      ? 'Download Whole Report (Excel)'
-                      : 'Share Whole Report (Excel)',
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _copy(report.toTsv(), 'The whole report was'),
-                icon: const Icon(Icons.copy_all_outlined, size: 18),
-                label: const Text('Copy Whole Report for Sheets'),
-              ),
-            ],
-          ),
-          for (final section in report.sections) ...[
-            const SizedBox(height: AppSpacing.lg),
-            _buildSection(section),
           ],
           const SizedBox(height: AppSpacing.lg),
         ],
       ),
+    );
+  }
+
+  ReportSection _sortDatedSection(ReportSection section) {
+    final dateColumn = section.columns
+        .where((column) => column.kind == ReportValueKind.date ||
+            column.kind == ReportValueKind.dateTime)
+        .firstOrNull;
+    if (dateColumn == null) return section;
+
+    final indexed = section.rows.asMap().entries.toList();
+    indexed.sort((a, b) {
+      final first = DateTime.tryParse(a.value[dateColumn.key]?.toString() ?? '');
+      final second = DateTime.tryParse(b.value[dateColumn.key]?.toString() ?? '');
+      final result = first == null || second == null
+          ? 0
+          : first.compareTo(second);
+      if (result != 0) return _newestReportFirst ? -result : result;
+      return a.key.compareTo(b.key);
+    });
+    return ReportSection(
+      id: section.id,
+      title: section.title,
+      note: section.note,
+      emptyText: section.emptyText,
+      columns: section.columns,
+      rows: indexed.map((entry) => entry.value).toList(),
     );
   }
 

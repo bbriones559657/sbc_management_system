@@ -15,13 +15,46 @@ class DataTableCard extends StatelessWidget {
   final List<String> headers;
   final List<List<Widget>> rows;
   final List<int>? flexes;
+  final List<VoidCallback?>? onRowTap;
+  final List<String>? rowTapLabels;
 
   const DataTableCard({
     super.key,
     required this.headers,
     required this.rows,
     this.flexes,
-  });
+    this.onRowTap,
+    this.rowTapLabels,
+  }) : assert(flexes == null || flexes.length == headers.length),
+       assert(onRowTap == null || onRowTap.length == rows.length),
+       assert(rowTapLabels == null || rowTapLabels.length == rows.length);
+
+  Widget _row(int index, Widget child) {
+    final callback = onRowTap?[index];
+    if (callback == null) return child;
+
+    return Semantics(
+      button: true,
+      label: rowTapLabels?[index] ?? 'View row details',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(onTap: callback, child: child),
+      ),
+    );
+  }
+
+  Widget _primaryCell(int rowIndex) {
+    final first = rows[rowIndex].first;
+    if (onRowTap?[rowIndex] == null) return first;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: first),
+        const SizedBox(width: AppSpacing.xs),
+        const Icon(Icons.chevron_right, size: 18, color: AppColors.gray500),
+      ],
+    );
+  }
 
   /// The narrowest a column may be before the table stops being readable.
   static const double _minimumColumnWidth = 84;
@@ -58,7 +91,7 @@ class DataTableCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) ...[
-          Padding(
+          _row(rowIndex, Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: horizontalPadding,
               vertical: AppSpacing.md,
@@ -66,7 +99,7 @@ class DataTableCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (rows[rowIndex].isNotEmpty) rows[rowIndex].first,
+                if (rows[rowIndex].isNotEmpty) _primaryCell(rowIndex),
                 if (rows[rowIndex].length > 1)
                   const SizedBox(height: AppSpacing.xs),
                 Wrap(
@@ -86,7 +119,7 @@ class DataTableCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
+          )),
           if (rowIndex != rows.length - 1)
             const Divider(height: 1, color: AppColors.gray200),
         ],
@@ -167,7 +200,7 @@ class DataTableCard extends StatelessWidget {
               ),
               const Divider(height: 1, color: AppColors.gray200),
               for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) ...[
-                Padding(
+                _row(rowIndex, Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.md,
@@ -181,12 +214,14 @@ class DataTableCard extends StatelessWidget {
                             padding: const EdgeInsets.only(
                               right: AppSpacing.sm,
                             ),
-                            child: rows[rowIndex][i],
+                            child: i == 0
+                                ? _primaryCell(rowIndex)
+                                : rows[rowIndex][i],
                           ),
                         ),
                     ],
                   ),
-                ),
+                )),
                 if (rowIndex != rows.length - 1)
                   const Divider(height: 1, color: AppColors.gray200),
               ],

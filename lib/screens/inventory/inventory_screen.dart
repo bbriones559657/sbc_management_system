@@ -16,6 +16,7 @@ import '../../widgets/common/app_retry.dart';
 import '../../widgets/common/responsive_filter_bar.dart';
 import '../../widgets/common/section_card.dart';
 import '../../widgets/common/status_badge.dart';
+import '../../widgets/common/table_page_controls.dart';
 import '../../widgets/layout/app_page.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
@@ -41,6 +42,11 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
+  static const int _historyPageSize = 25;
+  int _historyPage = 0;
+  bool _historyNewestFirst = true;
+  int _overviewPage = 0;
+  String _overviewSort = 'name';
   late Future<List<InventoryItem>> _itemsFuture;
   late Future<List<InventoryMovementRecord>> _movementsFuture;
   PackageMemory _packageMemory = PackageMemory.empty;
@@ -83,7 +89,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         ? widget.inventoryRepository.getAllRecentMovements()
         : Future.value(const <InventoryMovementRecord>[]);
     _movementsFuture = widget.view == InventoryView.history
-        ? widget.inventoryRepository.getAllRecentMovements(limit: 250)
+        ? widget.inventoryRepository.getMovementHistory()
         : Future.value(const <InventoryMovementRecord>[]);
     _stockOutsFuture = widget.view == InventoryView.release
         ? widget.inventoryRepository.getStockOuts(limit: 100)
@@ -454,6 +460,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
               final movements =
                   movementSnapshot.data ?? const <InventoryMovementRecord>[];
               final filtered = _filterMovements(movements, items);
+              final pageCount = filtered.isEmpty
+                  ? 0
+                  : (filtered.length + _historyPageSize - 1) ~/ _historyPageSize;
+              final page = pageCount == 0
+                  ? 0
+                  : (_historyPage < pageCount ? _historyPage : pageCount - 1);
+              final visible = filtered
+                  .skip(page * _historyPageSize)
+                  .take(_historyPageSize)
+                  .toList();
               final itemById = {for (final item in items) item.id: item};
 
               return Column(
@@ -467,19 +483,29 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             title: 'No matching movements',
                             message: 'Try changing the history filters or reference search.',
                           )
-                        : SingleChildScrollView(
+                        : Column(children: [
+                          Expanded(child: SingleChildScrollView(
                             child: DataTableCard(
                               headers: const [
                                 'Date',
                                 'Item',
                                 'Movement',
                                 'Quantity',
-                                'Source / Reference',
-                                'Reason',
                                 '',
                               ],
-                              flexes: const [3, 3, 2, 2, 3, 4, 3],
-                              rows: filtered
+                              flexes: const [3, 3, 2, 2, 3],
+                              onRowTap: [
+                                for (final movement in visible)
+                                  () => _showMovementDetails(
+                                    movement,
+                                    itemById[movement.inventoryItemId],
+                                  ),
+                              ],
+                              rowTapLabels: [
+                                for (final movement in visible)
+                                  'View ${itemById[movement.inventoryItemId]?.name ?? 'item'} movement',
+                              ],
+                              rows: visible
                                   .map(
                                     (movement) => [
                                       Text(
@@ -510,18 +536,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                                   : AppColors.primary,
                                             ),
                                       ),
-                                      Text(
-                                        _movementReference(movement).isEmpty
-                                            ? '—'
-                                            : _movementReference(movement),
-                                        style: AppTextStyles.body,
-                                      ),
-                                      Text(
-                                        movement.reason.isEmpty
-                                            ? '—'
-                                            : movement.reason,
-                                        style: AppTextStyles.body,
-                                      ),
                                       Align(
                                         alignment: Alignment.centerLeft,
                                         child: movement.isReversed
@@ -546,7 +560,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                   )
                                   .toList(),
                             ),
+                          )),
+                          TablePageControls(
+                            page: page,
+                            hasMore: page + 1 < pageCount,
+                            onPrevious: () => setState(() => _historyPage = page - 1),
+                            onNext: () => setState(() => _historyPage = page + 1),
                           ),
+                        ]),
                   ),
                 ],
               );
@@ -573,7 +594,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
     const dateRanges = ['All Dates', 'Today', 'Last 7 Days', 'Last 30 Days'];
 
     final search = TextField(
-      onChanged: (value) => setState(() => _historySearch = value),
+      onChanged: (value) => setState(() {
+        _historySearch = value;
+        _historyPage = 0;
+      }),
       decoration: const InputDecoration(
         prefixIcon: Icon(Icons.search),
         hintText: 'Search reference, reason, or item...',
@@ -593,7 +617,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _historyItemId = value);
+        setState(() {
+          _historyItemId = value;
+          _historyPage = 0;
+        });
       },
     );
     final movement = DropdownButtonFormField<String>(
@@ -607,7 +634,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _historyMovementType = value);
+        setState(() {
+          _historyMovementType = value;
+          _historyPage = 0;
+        });
       },
     );
     final date = DropdownButtonFormField<String>(
@@ -620,14 +650,33 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _historyDateRange = value);
+        setState(() {
+          _historyDateRange = value;
+          _historyPage = 0;
+        });
+      },
+    );
+    final sort = DropdownButtonFormField<bool>(
+      initialValue: _historyNewestFirst,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Sort by date'),
+      items: const [
+        DropdownMenuItem(value: true, child: Text('Newest first')),
+        DropdownMenuItem(value: false, child: Text('Oldest first')),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+        setState(() {
+          _historyNewestFirst = value;
+          _historyPage = 0;
+        });
       },
     );
 
     return ResponsiveFilterBar(
       primary: search,
-      filters: [item, movement, date],
-      filterWidths: const [220, 190, 160],
+      filters: [item, movement, date, sort],
+      filterWidths: const [220, 190, 160, 155],
       breakpoint: 900,
       gap: 10,
     );
@@ -642,7 +691,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    return movements.where((movement) {
+    final filtered = movements.where((movement) {
       if (_historyItemId.isNotEmpty &&
           movement.inventoryItemId != _historyItemId) {
         return false;
@@ -677,6 +726,41 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ].join(' ').toLowerCase();
       return searchable.contains(query);
     }).toList();
+    filtered.sort((a, b) {
+      final dates = _historyNewestFirst
+          ? b.createdAt.compareTo(a.createdAt)
+          : a.createdAt.compareTo(b.createdAt);
+      if (dates != 0) return dates;
+      return _historyNewestFirst
+          ? b.id.compareTo(a.id)
+          : a.id.compareTo(b.id);
+    });
+    return filtered;
+  }
+
+  Future<void> _showMovementDetails(
+    InventoryMovementRecord movement,
+    InventoryItem? item,
+  ) async {
+    await showPrototypeDialog<void>(
+      context: context,
+      title: 'Stock movement',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(item?.name ?? 'Inventory item', style: AppTextStyles.h3),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Date: ${_formatDateTime(movement.createdAt)}'),
+          Text('Movement: ${_movementLabel(movement.movementType)}'),
+          Text('Quantity: ${_signedQuantity(movement.quantityDelta, item?.baseUomCode ?? '')}'),
+          Text('Document: ${movement.sourceDocumentNumber.isEmpty ? '—' : movement.sourceDocumentNumber}'),
+          Text('External reference: ${movement.externalReferenceNumber.isEmpty ? '—' : movement.externalReferenceNumber}'),
+          Text('Reason: ${movement.reason.isEmpty ? '—' : movement.reason}'),
+          if (movement.isReversed) const StatusBadge('Reversed'),
+        ],
+      ),
+    );
   }
 
   Widget _buildWorkflowNotice(String message) {
@@ -722,7 +806,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   Widget _buildFilters(List<String> categories) {
     final search = TextField(
-      onChanged: (value) => setState(() => _searchQuery = value),
+      onChanged: (value) => setState(() {
+        _searchQuery = value;
+        _overviewPage = 0;
+      }),
       decoration: const InputDecoration(
         prefixIcon: Icon(Icons.search),
         hintText: 'Search item or SKU...',
@@ -741,7 +828,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _categoryFilter = value);
+        setState(() {
+          _categoryFilter = value;
+          _overviewPage = 0;
+        });
       },
     );
     final stock = DropdownButtonFormField<String>(
@@ -756,14 +846,35 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _stockFilter = value);
+        setState(() {
+          _stockFilter = value;
+          _overviewPage = 0;
+        });
+      },
+    );
+    final sort = DropdownButtonFormField<String>(
+      initialValue: _overviewSort,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Sort by'),
+      items: const [
+        DropdownMenuItem(value: 'name', child: Text('Item name')),
+        DropdownMenuItem(value: 'expiry_soon', child: Text('Expiry: soonest')),
+        DropdownMenuItem(value: 'expiry_late', child: Text('Expiry: latest')),
+        DropdownMenuItem(value: 'stock_low', child: Text('Lowest usable stock')),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+        setState(() {
+          _overviewSort = value;
+          _overviewPage = 0;
+        });
       },
     );
 
     return ResponsiveFilterBar(
       primary: search,
-      filters: [category, stock],
-      filterWidths: const [220, 180],
+      filters: [category, stock, sort],
+      filterWidths: const [220, 180, 185],
     );
   }
 
@@ -771,36 +882,40 @@ class _InventoryScreenState extends State<InventoryScreen> {
     List<InventoryItem> filtered,
     List<InventoryItem> allItems,
   ) {
+    const pageSize = 25;
+    final pageCount = (filtered.length + pageSize - 1) ~/ pageSize;
+    final page = _overviewPage < pageCount ? _overviewPage : pageCount - 1;
+    final visible = filtered.skip(page * pageSize).take(pageSize).toList();
     final table = DataTableCard(
       headers: const [
         'Item',
-        'Category',
         'Availability',
-        'Reorder Level',
         'Next Expiry',
         'Status',
       ],
-      flexes: const [3, 2, 2, 2, 2, 2],
-      rows: filtered
+      flexes: const [3, 2, 2, 2],
+      onRowTap: [
+        for (final item in visible) () => _showItemDetails(item),
+      ],
+      rowTapLabels: [
+        for (final item in visible) 'View ${item.name} stock details',
+      ],
+      rows: visible
           .map(
             (item) => [
-              InkWell(
-                onTap: () => _showItemDetails(item),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.primary,
-                      ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.primary,
                     ),
-                    if (item.sku.isNotEmpty)
-                      Text(item.sku, style: AppTextStyles.caption),
-                  ],
-                ),
+                  ),
+                  if (item.sku.isNotEmpty)
+                    Text(item.sku, style: AppTextStyles.caption),
+                ],
               ),
-              Text(item.category, style: AppTextStyles.body),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -823,10 +938,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     ),
                 ],
               ),
-              Text(
-                _quantityWithUnit(item.reorderLevel, item.baseUomCode),
-                style: AppTextStyles.body,
-              ),
               Text(item.expiration, style: AppTextStyles.body),
               Align(
                 alignment: Alignment.centerLeft,
@@ -836,6 +947,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
           )
           .toList(),
     );
+    final tableWithPaging = Column(
+      children: [
+        table,
+        TablePageControls(
+          page: page,
+          hasMore: page + 1 < pageCount,
+          onPrevious: () => setState(() => _overviewPage = page - 1),
+          onNext: () => setState(() => _overviewPage = page + 1),
+        ),
+      ],
+    );
     final activity = _buildRecentActivity(allItems);
 
     return LayoutBuilder(
@@ -844,7 +966,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: SingleChildScrollView(child: table)),
+              Expanded(child: SingleChildScrollView(child: tableWithPaging)),
               const SizedBox(width: AppSpacing.md),
               SizedBox(
                 width: 330,
@@ -857,7 +979,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         return SingleChildScrollView(
           child: Column(
             children: [
-              table,
+              tableWithPaging,
               const SizedBox(height: AppSpacing.md),
               activity,
             ],
@@ -976,7 +1098,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   List<InventoryItem> _filterItems(List<InventoryItem> items) {
     final query = _searchQuery.trim().toLowerCase();
 
-    return items.where((item) {
+    final filtered = items.where((item) {
       final searchMatches =
           query.isEmpty ||
           item.name.toLowerCase().contains(query) ||
@@ -991,6 +1113,22 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
       return searchMatches && categoryMatches && stockMatches;
     }).toList();
+    filtered.sort((a, b) {
+      int byName() => a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      if (_overviewSort == 'stock_low') {
+        final stock = a.usableQuantity.compareTo(b.usableQuantity);
+        return stock == 0 ? byName() : stock;
+      }
+      if (_overviewSort.startsWith('expiry_')) {
+        // Items without an expiry date follow dated items in either order.
+        if (a.nextExpirationDate == null) return b.nextExpirationDate == null ? byName() : 1;
+        if (b.nextExpirationDate == null) return -1;
+        final dates = a.nextExpirationDate!.compareTo(b.nextExpirationDate!);
+        if (dates != 0) return _overviewSort == 'expiry_soon' ? dates : -dates;
+      }
+      return byName();
+    });
+    return filtered;
   }
 
   Widget _buildError(Object? error) {

@@ -21,6 +21,9 @@ abstract class InventoryRepository {
 
   Future<List<InventoryMovementRecord>> getAllRecentMovements({int limit = 10});
 
+  /// Complete movement history for filtering and page controls.
+  Future<List<InventoryMovementRecord>> getMovementHistory();
+
   Future<List<InventoryLotRecord>> getLots(String inventoryItemId);
 
   Future<List<StockOutSummary>> getStockOuts({int limit = 20});

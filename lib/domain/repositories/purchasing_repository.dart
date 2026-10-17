@@ -1,5 +1,6 @@
 import '../../models/package_memory.dart';
 import '../../models/purchasing.dart';
+import '../../models/paged_result.dart';
 
 abstract class PurchasingRepository {
   /// Package sizes and costs remembered from earlier receipts.
@@ -13,11 +14,23 @@ abstract class PurchasingRepository {
 
   Future<List<PurchaseOrderSummary>> getPurchaseOrders();
 
+  Future<PagedResult<PurchaseOrderSummary>> getPurchaseOrdersPage({
+    required int offset,
+    required int pageSize,
+    required bool newestFirst,
+  });
+
   Future<List<PurchaseOrderLineRecord>> getPurchaseOrderLines(
     String purchaseOrderId,
   );
 
   Future<List<GoodsReceiptSummary>> getGoodsReceipts();
+
+  Future<PagedResult<GoodsReceiptSummary>> getGoodsReceiptsPage({
+    required int offset,
+    required int pageSize,
+    required bool newestFirst,
+  });
 
   Future<List<GoodsReceiptLineRecord>> getGoodsReceiptLines(
     String goodsReceiptId,

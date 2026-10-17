@@ -19,6 +19,9 @@ class FakeOrderRepository implements OrderRepository {
   }
 
   @override
+  Future<List<OrderRecord>> getOrderHistory() => getOrders();
+
+  @override
   Future<void> voidOrder(
     String id, {
     String reason = '',

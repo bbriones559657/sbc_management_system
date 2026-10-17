@@ -17,6 +17,7 @@ import '../../widgets/common/data_table_card.dart';
 import '../../widgets/common/app_retry.dart';
 import '../../widgets/common/responsive_filter_bar.dart';
 import '../../widgets/common/status_badge.dart';
+import '../../widgets/common/table_page_controls.dart';
 import '../../widgets/layout/app_page.dart';
 import 'new_order_screen.dart';
 import '../../core/theme/app_radius.dart';
@@ -41,7 +42,10 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  static const int _pageSize = 25;
   late Future<List<OrderRecord>> _ordersFuture;
+  int _page = 0;
+  bool _newestFirst = true;
   String _searchQuery = '';
   String _dateFilter = 'All Dates';
   String _typeFilter = 'All Types';
@@ -70,7 +74,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   void _loadOrders() {
-    _ordersFuture = widget.orderRepository.getOrders();
+    _ordersFuture = widget.orderRepository.getOrderHistory();
   }
 
   void _refreshOrders() {
@@ -143,28 +147,38 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   );
                 }
 
-                return SingleChildScrollView(
+                final pageCount = (orders.length + _pageSize - 1) ~/ _pageSize;
+                final page = _page < pageCount ? _page : pageCount - 1;
+                final visible = orders
+                    .skip(page * _pageSize)
+                    .take(_pageSize)
+                    .toList();
+
+                return Column(children: [
+                Expanded(child: SingleChildScrollView(
                   child: DataTableCard(
                     headers: const [
                       'Order',
                       'Customer / Table',
                       'Date & Time',
-                      'Employee',
-                      'Type',
                       'Amount',
                       'Status',
                     ],
-                    flexes: const [2, 3, 3, 2, 2, 2, 3],
-                    rows: orders
+                    flexes: const [2, 3, 3, 2, 2],
+                    onRowTap: [
+                      for (final order in visible)
+                        () => _showOrderDetails(context, order),
+                    ],
+                    rowTapLabels: [
+                      for (final order in visible) 'View order ${order.id}',
+                    ],
+                    rows: visible
                         .map(
                           (order) => [
-                            InkWell(
-                              onTap: () => _showOrderDetails(context, order),
-                              child: Text(
-                                order.id,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.primary,
-                                ),
+                            Text(
+                              order.id,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.primary,
                               ),
                             ),
                             Text(
@@ -177,8 +191,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               _formatOrderDateTime(order.createdAt),
                               style: AppTextStyles.body,
                             ),
-                            Text(order.employee, style: AppTextStyles.body),
-                            Text(order.type, style: AppTextStyles.body),
                             Text(
                               _moneyDouble(order.amount),
                               style: AppTextStyles.body,
@@ -190,7 +202,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ],
                         )
                         .toList(),
+                  )),
+                  TablePageControls(
+                    page: page,
+                    hasMore: page + 1 < pageCount,
+                    onPrevious: () => setState(() => _page = page - 1),
+                    onNext: () => setState(() => _page = page + 1),
                   ),
+                ],
                 );
               },
             ),
@@ -202,7 +221,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Widget _buildFilters() {
     final search = TextField(
-      onChanged: (value) => setState(() => _searchQuery = value),
+      onChanged: (value) => setState(() {
+        _searchQuery = value;
+        _page = 0;
+      }),
       decoration: const InputDecoration(
         prefixIcon: Icon(Icons.search),
         hintText: 'Search order, customer, or table...',
@@ -219,7 +241,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _dateFilter = value);
+        setState(() {
+          _dateFilter = value;
+          _page = 0;
+        });
       },
     );
     final type = DropdownButtonFormField<String>(
@@ -234,7 +259,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _typeFilter = value);
+        setState(() {
+          _typeFilter = value;
+          _page = 0;
+        });
       },
     );
     final status = DropdownButtonFormField<String>(
@@ -249,14 +277,33 @@ class _OrdersScreenState extends State<OrdersScreen> {
       ],
       onChanged: (value) {
         if (value == null) return;
-        setState(() => _statusFilter = value);
+        setState(() {
+          _statusFilter = value;
+          _page = 0;
+        });
+      },
+    );
+    final sort = DropdownButtonFormField<bool>(
+      initialValue: _newestFirst,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Sort by date'),
+      items: const [
+        DropdownMenuItem(value: true, child: Text('Newest first')),
+        DropdownMenuItem(value: false, child: Text('Oldest first')),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+        setState(() {
+          _newestFirst = value;
+          _page = 0;
+        });
       },
     );
 
     return ResponsiveFilterBar(
       primary: search,
-      filters: [date, type, status],
-      filterWidths: const [165, 160, 155],
+      filters: [date, type, status, sort],
+      filterWidths: const [165, 160, 155, 155],
       breakpoint: 900,
     );
   }
@@ -281,7 +328,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
       return searchMatches && dateMatches && typeMatches && statusMatches;
     }).toList();
 
-    filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    filtered.sort((a, b) {
+      final dates = _newestFirst
+          ? b.createdAt.compareTo(a.createdAt)
+          : a.createdAt.compareTo(b.createdAt);
+      if (dates != 0) return dates;
+      return _newestFirst ? b.id.compareTo(a.id) : a.id.compareTo(b.id);
+    });
     return filtered;
   }
 

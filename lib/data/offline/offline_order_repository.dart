@@ -868,6 +868,18 @@ class OfflineOrderRepository extends ChangeNotifier
   }
 
   @override
+  Future<List<OrderRecord>> getOrderHistory() async {
+    final localRecords = _mySales.map((sale) => sale.toOrderRecord()).toList();
+    try {
+      final orders = await _online(_remote.getOrderHistory);
+      return [...localRecords, ...orders];
+    } catch (error) {
+      if (!isConnectionFailure(error) || localRecords.isEmpty) rethrow;
+      return localRecords;
+    }
+  }
+
+  @override
   Future<OrderRecord?> findOrderByRequestId(String clientRequestId) async {
     final local = _sales
         .where((sale) => sale.requestId == clientRequestId)
