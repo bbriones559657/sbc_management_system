@@ -1121,10 +1121,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
       }
       if (_overviewSort.startsWith('expiry_')) {
         // Items without an expiry date follow dated items in either order.
-        if (a.nextExpirationDate == null) return b.nextExpirationDate == null ? byName() : 1;
-        if (b.nextExpirationDate == null) return -1;
+        if (a.nextExpirationDate == null) {
+          return b.nextExpirationDate == null ? byName() : 1;
+        }
+        if (b.nextExpirationDate == null) {
+          return -1;
+        }
         final dates = a.nextExpirationDate!.compareTo(b.nextExpirationDate!);
-        if (dates != 0) return _overviewSort == 'expiry_soon' ? dates : -dates;
+        if (dates != 0) {
+          return _overviewSort == 'expiry_soon' ? dates : -dates;
+        }
       }
       return byName();
     });

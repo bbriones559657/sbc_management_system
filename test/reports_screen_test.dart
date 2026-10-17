@@ -141,7 +141,7 @@ void main() {
   testWidgets('the report fits a phone', (tester) async {
     await pump(tester, const Size(360, 800));
 
-    expect(find.text('Gross Sales'), findsWidgets);
+    expect(find.text('Gross sales'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -132,7 +132,8 @@ void main() {
     );
 
     expect(workbook, contains('<sheet name="Transactions"'));
-    expect(workbook, contains('Last 30 days, up to 500 recent records'));
+    expect(workbook, contains('Last 30 days · exported'));
+    expect(workbook, isNot(contains('up to 500 recent records')));
     expect(workbook, contains('ORD-12'));
     expect(workbook, contains('Davao Packaging Supply'));
     // Amounts are numbers, a sale and a supplier payment kept apart.
