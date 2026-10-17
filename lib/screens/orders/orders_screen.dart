@@ -202,7 +202,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ],
                         )
                         .toList(),
-                  )),
+                  ))),
                   TablePageControls(
                     page: page,
                     hasMore: page + 1 < pageCount,

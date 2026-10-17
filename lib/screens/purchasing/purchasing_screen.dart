@@ -241,7 +241,7 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                   ],
                 )
                 .toList(),
-          )),
+          ))),
           TablePageControls(
             page: _purchaseOrderPage,
             hasMore: snapshot.data?.hasMore ?? false,
@@ -332,7 +332,7 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                   ],
                 )
                 .toList(),
-          )),
+          ))),
           TablePageControls(
             page: _receiptPage,
             hasMore: snapshot.data?.hasMore ?? false,
