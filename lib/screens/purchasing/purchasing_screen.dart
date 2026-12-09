@@ -86,6 +86,10 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final newestFirst = _tab == 0
+        ? _newestPurchaseOrdersFirst
+        : _newestReceiptsFirst;
+
     return AppPage(
       title: 'Purchase orders',
       subtitle: 'Create purchase orders and receive several traceable stock items at once.',
@@ -114,32 +118,49 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
                 selected: _tab == 1,
                 onSelected: (_) => setState(() => _tab = 1),
               ),
-              SizedBox(
-                width: 210,
-                child: DropdownButtonFormField<bool>(
-                  key: ValueKey('purchase-sort-$_tab'),
-                  initialValue: _tab == 0
-                      ? _newestPurchaseOrdersFirst
-                      : _newestReceiptsFirst,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Sort by date'),
-                  items: const [
-                    DropdownMenuItem(value: true, child: Text('Newest first')),
-                    DropdownMenuItem(value: false, child: Text('Oldest first')),
-                  ],
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      if (_tab == 0) {
-                        _newestPurchaseOrdersFirst = value;
-                        _purchaseOrderPage = 0;
-                      } else {
-                        _newestReceiptsFirst = value;
-                        _receiptPage = 0;
-                      }
-                      _reload();
-                    });
-                  },
+              PopupMenuButton<bool>(
+                key: ValueKey('purchase-sort-$_tab'),
+                tooltip: 'Sort by date',
+                initialValue: newestFirst,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: true, child: Text('Newest first')),
+                  PopupMenuItem(value: false, child: Text('Oldest first')),
+                ],
+                onSelected: (value) {
+                  setState(() {
+                    if (_tab == 0) {
+                      _newestPurchaseOrdersFirst = value;
+                      _purchaseOrderPage = 0;
+                    } else {
+                      _newestReceiptsFirst = value;
+                      _receiptPage = 0;
+                    }
+                    _reload();
+                  });
+                },
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    border: Border.all(color: AppColors.gray300),
+                    borderRadius: AppRadius.all,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sort, size: 18),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        newestFirst ? 'Date: Newest' : 'Date: Oldest',
+                        style: AppTextStyles.body,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      const Icon(Icons.arrow_drop_down, size: 18),
+                    ],
+                  ),
                 ),
               ),
             ],

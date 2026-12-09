@@ -16,6 +16,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  // SQA DEF-01: require name@domain.tld, not just an '@'.
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -116,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             if (email.isEmpty) {
                               return 'Email is required.';
                             }
-                            if (!email.contains('@')) {
+                            if (!_emailPattern.hasMatch(email)) {
                               return 'Enter a valid email.';
                             }
                             return null;

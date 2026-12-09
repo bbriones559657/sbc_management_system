@@ -586,7 +586,7 @@ class _MenuManagementScreenState extends State<MenuManagementScreen> {
             if (itemNameController.text.trim().isEmpty ||
                 variantNameController.text.trim().isEmpty ||
                 price == null ||
-                price < 0) {
+                price <= 0) { // SQA DEF-04: price must be greater than zero
               updateDialogState?.call(() {
                 errorMessage = 'Product name, variant name, and a valid price are required.';
               });
