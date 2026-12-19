@@ -18,15 +18,15 @@ The documentation names `brian/inventory-workflow-navigation` as the base branch
 
 ## Try it in five minutes
 
-1. Run the app against the test project:
+1. Run the app against the current project, `street-bowl-cafe-dev` (the earlier test project `ybjyandkpgegrtthokgs` no longer exists):
 
    ```bash
    flutter run -d chrome \
-     --dart-define=SUPABASE_URL=https://ybjyandkpgegrtthokgs.supabase.co \
-     --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_TTKpkE6cHbKgT9YA6oUxSQ_AUWrkBmk
+     --dart-define=SUPABASE_URL=https://xffhkuqhuoonenevbihk.supabase.co \
+     --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable__mcNA8pDvPOqZwe34ew-hA_-czBa9tD
    ```
 
-2. Sign in with one of the accounts in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) (administrator, manager, cashier). They exist only on the test project.
+2. Sign in with one of the accounts in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) (administrator, manager, cashier). Those accounts were made on the old test project; check that yours exists under Authentication → Users in `street-bowl-cafe-dev`.
 3. Things worth trying:
    - **Orders / POS → New Order:** start a shift with opening cash, sell, use the quick cash buttons, hold an order and continue it, copy the receipt.
    - **Shifts:** open the shift report; end a shift and it opens automatically.
